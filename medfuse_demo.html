@@ -1,0 +1,1085 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="light" />
+  <title>MedFuse Daily Build — Interactive Concept Demo</title>
+  <style>
+    :root {
+      --ink: #17372e;
+      --ink-soft: #52645e;
+      --cream: #f8f5ed;
+      --paper: rgba(255,255,255,.84);
+      --line: rgba(23,55,46,.13);
+      --green: #1f624d;
+      --green-2: #72a76c;
+      --mint: #cfe5cf;
+      --red: #bd4b3d;
+      --gold: #e2b75f;
+      --blue: #5d8fa6;
+      --shadow: 0 24px 70px rgba(32,61,51,.14);
+      --shadow-soft: 0 10px 30px rgba(32,61,51,.09);
+      --radius: 28px;
+      --speed: 1;
+      font-family: "Avenir Next Rounded", "SF Pro Rounded", "Nunito Sans", "Avenir Next", ui-sans-serif, -apple-system, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: var(--cream); color: var(--ink); }
+    button, input, select { font: inherit; }
+    button { color: inherit; }
+    button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 3px solid rgba(31,98,77,.25); outline-offset: 3px;
+    }
+    .site {
+      width: 100%; height: 100vh; overflow-y: auto; overflow-x: hidden;
+      overscroll-behavior-y: contain; scroll-behavior: smooth;
+      background:
+        radial-gradient(circle at 12% 9%, rgba(199,224,197,.74), transparent 29%),
+        radial-gradient(circle at 88% 17%, rgba(235,202,139,.35), transparent 24%),
+        linear-gradient(180deg, #fbfaf5 0%, #f7f3e9 54%, #eef3eb 100%);
+    }
+    .demo-banner {
+      position: relative; z-index: 40; min-height: 38px; padding: 8px 18px;
+      display: flex; align-items: center; justify-content: center; gap: 12px;
+      background: var(--ink); color: #fff; text-align: center; font-size: 12px; letter-spacing: .02em;
+    }
+    .demo-banner strong { font-size: 11px; letter-spacing: .16em; }
+    .demo-dot { width: 5px; height: 5px; border-radius: 99px; background: #9fce95; box-shadow: 0 0 0 4px rgba(159,206,149,.16); }
+    .nav {
+      position: sticky; top: 0; z-index: 35; height: 66px; padding: 0 max(18px, env(safe-area-inset-left));
+      display: flex; align-items: center; justify-content: space-between; gap: 18px;
+      background: rgba(249,247,240,.78); border-bottom: 1px solid rgba(23,55,46,.08);
+      backdrop-filter: blur(18px) saturate(140%); -webkit-backdrop-filter: blur(18px) saturate(140%);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 850; letter-spacing: -.04em; }
+    .brand-mark {
+      width: 34px; height: 34px; display: grid; place-items: center; border-radius: 11px;
+      background: var(--ink); color: #fff; font-size: 16px; box-shadow: 0 8px 20px rgba(23,55,46,.2);
+    }
+    .brand small { display: block; margin-top: 1px; color: var(--ink-soft); font-size: 9px; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
+    .nav-links { display: flex; align-items: center; gap: 8px; }
+    .nav-link, .icon-button, .soft-button, .primary-button, .mini-button {
+      border: 0; cursor: pointer; transition: transform .17s ease, box-shadow .17s ease, background .17s ease, color .17s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .nav-link { padding: 9px 11px; border-radius: 999px; background: transparent; color: var(--ink-soft); font-size: 12px; font-weight: 720; }
+    .nav-link:hover { background: #fff; color: var(--ink); }
+    .nav-link:active, .icon-button:active, .soft-button:active, .primary-button:active, .mini-button:active { transform: scale(.96); }
+    .icon-button {
+      min-height: 38px; padding: 9px 13px; display: flex; align-items: center; gap: 7px;
+      border: 1px solid var(--line); border-radius: 999px; background: rgba(255,255,255,.72); color: var(--ink); font-size: 12px; font-weight: 780;
+    }
+    .icon-button:hover { transform: translateY(-2px); background: #fff; box-shadow: var(--shadow-soft); }
+    .main { position: relative; }
+    .hero { width: min(1180px, calc(100% - 36px)); margin: 0 auto; padding: 40px 0 52px; }
+    .hero-heading { text-align: center; max-width: 730px; margin: 0 auto 20px; }
+    .eyebrow { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 8px; color: var(--green); font-size: 11px; font-weight: 850; letter-spacing: .17em; text-transform: uppercase; }
+    .eyebrow::before { content: ""; width: 26px; height: 1px; background: currentColor; }
+    h1 { margin: 0; font-size: clamp(32px, 5vw, 62px); line-height: .98; letter-spacing: -.06em; font-weight: 860; }
+    .today-line { display: block; margin-top: 9px; font-family: ui-serif, Georgia, serif; font-style: italic; font-weight: 500; color: var(--green); letter-spacing: -.035em; }
+    .build-switcher { margin: 22px auto 24px; display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+    .theme-pill {
+      min-height: 42px; padding: 9px 14px; border: 1px solid var(--line); border-radius: 999px;
+      background: rgba(255,255,255,.58); cursor: pointer; font-size: 12px; font-weight: 760;
+      box-shadow: 0 3px 12px rgba(23,55,46,.04); transition: .2s ease; -webkit-tap-highlight-color: transparent;
+    }
+    .theme-pill:hover { transform: translateY(-2px); background: #fff; box-shadow: var(--shadow-soft); }
+    .theme-pill[aria-pressed="true"] { background: var(--ink); color: white; border-color: var(--ink); box-shadow: 0 8px 24px rgba(23,55,46,.18); }
+    .theme-pill:active { transform: scale(.96); }
+    .experience-tools { display: flex; justify-content: center; align-items: center; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; }
+    .soft-button {
+      min-height: 40px; padding: 10px 15px; border: 1px solid var(--line); border-radius: 13px;
+      background: rgba(255,255,255,.7); font-size: 12px; font-weight: 780; box-shadow: 0 4px 16px rgba(23,55,46,.05);
+    }
+    .soft-button:hover { transform: translateY(-2px); box-shadow: var(--shadow-soft); background: #fff; }
+    .watch-button { background: #e4efe1; border-color: rgba(31,98,77,.18); color: var(--green); }
+    .stage-shell {
+      position: relative; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(310px, .75fr); min-height: 540px;
+      border: 1px solid rgba(23,55,46,.1); border-radius: 34px; overflow: hidden;
+      background: rgba(255,255,255,.68); box-shadow: var(--shadow); isolation: isolate;
+    }
+    .stage-shell::before {
+      content: ""; position: absolute; inset: 0; pointer-events: none; z-index: -1;
+      background-image: radial-gradient(rgba(31,98,77,.1) .7px, transparent .7px); background-size: 17px 17px;
+      mask-image: linear-gradient(90deg, #000, transparent 73%); opacity: .65;
+    }
+    .object-panel { min-width: 0; padding: 24px; display: flex; flex-direction: column; border-right: 1px solid var(--line); }
+    .object-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; position: relative; z-index: 2; }
+    .object-label { font-size: 10px; color: var(--ink-soft); letter-spacing: .16em; text-transform: uppercase; font-weight: 830; }
+    .object-label strong { display: block; margin-top: 4px; color: var(--ink); font-size: 18px; letter-spacing: -.025em; text-transform: none; }
+    .sound-toggle { background: rgba(255,255,255,.7); }
+    .object-canvas {
+      --tilt-x: 0deg; --tilt-y: 0deg;
+      position: relative; flex: 1; min-height: 390px; display: grid; place-items: center; perspective: 900px;
+      touch-action: pan-y; overflow: hidden;
+    }
+    .object-canvas::before {
+      content: ""; position: absolute; width: min(76%, 500px); aspect-ratio: 1; border-radius: 50%;
+      background: radial-gradient(circle, rgba(196,222,195,.55), rgba(196,222,195,.08) 58%, transparent 72%);
+      filter: blur(2px); transform: scale(.95); transition: background .5s ease, transform .6s ease;
+    }
+    body[data-theme="sachet"] .object-canvas::before { background: radial-gradient(circle, rgba(236,190,144,.48), rgba(236,190,144,.06) 60%, transparent 72%); }
+    body[data-theme="dragon"] .object-canvas::before { background: radial-gradient(circle, rgba(213,89,69,.25), rgba(226,183,95,.11) 57%, transparent 73%); }
+    body[data-theme="sound"] .object-canvas::before { background: radial-gradient(circle, rgba(93,143,166,.28), rgba(93,143,166,.06) 59%, transparent 72%); }
+    body[data-theme="hearing"] .object-canvas::before { background: radial-gradient(circle, rgba(181,131,167,.25), rgba(181,131,167,.05) 59%, transparent 72%); }
+    .build-object {
+      position: absolute; width: min(92%, 490px); height: min(92%, 430px); display: none;
+      transform: rotateX(var(--tilt-x)) rotateY(var(--tilt-y)); transform-style: preserve-3d;
+      transition: transform .22s ease; overflow: visible;
+      filter: drop-shadow(0 18px 18px rgba(23,55,46,.11));
+    }
+    .build-object.active { display: block; animation: object-enter calc(.55s / var(--speed)) cubic-bezier(.2,.9,.25,1) both; }
+    .build-object:hover { filter: drop-shadow(0 22px 22px rgba(23,55,46,.15)); }
+    .build-object [data-unlock] { opacity: var(--reveal, 0); transform-origin: center; transition: opacity calc(.45s / var(--speed)) ease, transform calc(.55s / var(--speed)) cubic-bezier(.2,.9,.2,1); }
+    .build-object [data-unlock].just-unlocked { animation: component-pop calc(.75s / var(--speed)) cubic-bezier(.2,1.4,.3,1) both; }
+    .build-object.boosting { animation: object-boost calc(.8s / var(--speed)) cubic-bezier(.2,.9,.2,1); }
+    .build-object.hero-boost { animation: object-hero calc(1.25s / var(--speed)) cubic-bezier(.2,1.1,.2,1); }
+    .svg-stroke { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
+    .svg-fill { stroke-linejoin: round; }
+    .hover-note { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); color: var(--ink-soft); font-size: 10px; opacity: .7; white-space: nowrap; }
+    .donation-panel { padding: 28px; display: flex; flex-direction: column; justify-content: center; background: rgba(251,250,245,.72); }
+    .progress-kicker { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; }
+    .progress-kicker span { font-size: 10px; font-weight: 850; letter-spacing: .16em; color: var(--ink-soft); }
+    .progress-percent { font-size: 44px; line-height: 1; font-weight: 870; letter-spacing: -.06em; font-variant-numeric: tabular-nums; }
+    .progress-bar { position: relative; height: 13px; margin: 13px 0 11px; border-radius: 999px; overflow: hidden; background: #dfe5dd; box-shadow: inset 0 1px 2px rgba(23,55,46,.12); }
+    .progress-fill { position: absolute; inset: 0 auto 0 0; width: 68%; border-radius: inherit; background: linear-gradient(90deg, var(--green), #73a86c); transition: width calc(.3s / var(--speed)) linear; }
+    .progress-fill::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 15%, rgba(255,255,255,.5) 48%, transparent 80%); transform: translateX(-100%); }
+    .progress-bar.pulsing .progress-fill::after { animation: progress-shine calc(.8s / var(--speed)) ease-out; }
+    .progress-meta { display: flex; justify-content: space-between; gap: 12px; color: var(--ink-soft); font-size: 12px; font-variant-numeric: tabular-nums; }
+    .progress-status { min-height: 42px; margin: 19px 0 16px; padding: 12px 14px; border-radius: 14px; background: rgba(208,229,207,.55); color: var(--green); font-size: 13px; font-weight: 760; display: flex; align-items: center; gap: 8px; }
+    .progress-status::before { content: "↗"; width: 23px; height: 23px; border-radius: 8px; display: grid; place-items: center; background: rgba(255,255,255,.7); }
+    .amount-label { margin-bottom: 10px; font-size: 11px; font-weight: 800; color: var(--ink-soft); }
+    .amount-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
+    .amount-button {
+      min-height: 52px; border: 1px solid rgba(23,55,46,.13); border-radius: 16px; background: #fff; color: var(--ink);
+      cursor: pointer; font-weight: 850; font-size: 16px; box-shadow: 0 5px 15px rgba(23,55,46,.06);
+      transition: transform .13s cubic-bezier(.2,.9,.2,1), box-shadow .18s ease, background .18s ease; -webkit-tap-highlight-color: transparent;
+    }
+    .amount-button:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgba(23,55,46,.11); background: #fbfdf9; }
+    .amount-button:active, .amount-button.pressed { transform: translateY(2px) scale(.96); box-shadow: 0 2px 6px rgba(23,55,46,.09); background: #e7f0e4; }
+    .amount-button.custom { font-size: 12px; color: var(--green); }
+    .custom-row { display: none; grid-template-columns: 1fr auto; gap: 8px; margin-top: 9px; }
+    .custom-row.open { display: grid; animation: slide-small .2s ease-out; }
+    .money-input { position: relative; }
+    .money-input span { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-weight: 800; color: var(--ink-soft); }
+    .money-input input { width: 100%; min-height: 48px; padding: 10px 12px 10px 28px; border: 1px solid var(--line); border-radius: 14px; background: #fff; color: var(--ink); font-weight: 800; }
+    .mini-button { min-height: 44px; padding: 10px 14px; border-radius: 13px; background: var(--ink); color: white; font-size: 12px; font-weight: 800; }
+    .reset-row { margin-top: 14px; display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+    .reset-row button { padding: 8px 9px; border: 0; background: transparent; color: var(--ink-soft); cursor: pointer; font-size: 11px; font-weight: 750; border-radius: 9px; }
+    .reset-row button:hover { color: var(--ink); background: rgba(23,55,46,.06); }
+    .simulation-note { margin: 11px 0 0; text-align: center; font-size: 9px; line-height: 1.45; color: #73827d; }
+    .section { width: min(1100px, calc(100% - 36px)); margin: 0 auto; padding: 66px 0; }
+    .section-header { max-width: 650px; margin-bottom: 25px; }
+    .section h2 { margin: 0 0 9px; font-size: clamp(28px, 4vw, 45px); letter-spacing: -.05em; line-height: 1; }
+    .section-sub { margin: 0; color: var(--ink-soft); font-size: 13px; line-height: 1.55; }
+    .allocation-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 13px; }
+    .allocation-card { border: 1px solid var(--line); border-radius: 22px; background: rgba(255,255,255,.72); overflow: hidden; box-shadow: 0 8px 28px rgba(23,55,46,.06); transition: transform .2s ease, box-shadow .2s ease; }
+    .allocation-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-soft); }
+    .allocation-toggle { width: 100%; padding: 20px; border: 0; background: transparent; display: flex; align-items: center; gap: 13px; text-align: left; cursor: pointer; }
+    .allocation-icon { width: 42px; height: 42px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 14px; background: #e5eee2; font-size: 19px; }
+    .allocation-title { flex: 1; font-weight: 830; letter-spacing: -.02em; }
+    .allocation-plus { font-size: 20px; transition: transform .2s ease; }
+    .allocation-details { max-height: 0; overflow: hidden; padding: 0 20px; color: var(--ink-soft); font-size: 12px; line-height: 1.7; transition: max-height .3s ease, padding .3s ease; }
+    .allocation-card.open .allocation-details { max-height: 170px; padding: 0 20px 20px; }
+    .allocation-card.open .allocation-plus { transform: rotate(45deg); }
+    .approval-note { margin-top: 16px; padding: 12px 14px; border: 1px dashed rgba(23,55,46,.2); border-radius: 13px; color: var(--ink-soft); font-size: 10px; }
+    .impact-card { display: grid; grid-template-columns: 1fr .8fr; gap: 32px; align-items: center; padding: 32px; border-radius: 30px; background: var(--ink); color: white; box-shadow: var(--shadow); overflow: hidden; position: relative; }
+    .impact-card::after { content: ""; position: absolute; right: -120px; top: -150px; width: 370px; height: 370px; border-radius: 50%; border: 58px solid rgba(255,255,255,.045); }
+    .impact-card .eyebrow { color: #a7d0a0; }
+    .impact-card h2 { color: #fff; }
+    .impact-card .section-sub { color: rgba(255,255,255,.65); }
+    .slider-wrap { margin-top: 24px; position: relative; z-index: 2; }
+    input[type="range"] { width: 100%; accent-color: #9dcc91; cursor: pointer; }
+    .slider-values { display: flex; justify-content: space-between; margin-top: 6px; color: rgba(255,255,255,.5); font-size: 10px; }
+    .impact-result { position: relative; z-index: 2; min-height: 210px; padding: 24px; border: 1px solid rgba(255,255,255,.13); border-radius: 24px; background: rgba(255,255,255,.08); display: flex; flex-direction: column; justify-content: center; backdrop-filter: blur(12px); }
+    .impact-amount { font-size: 58px; line-height: 1; font-weight: 880; letter-spacing: -.07em; color: #b7dbaf; font-variant-numeric: tabular-nums; }
+    .impact-level { margin: 10px 0 8px; font-size: 17px; font-weight: 830; }
+    .impact-copy { margin: 0; color: rgba(255,255,255,.7); font-size: 12px; line-height: 1.55; }
+    .wall-card { display: grid; grid-template-columns: .72fr 1.28fr; gap: 25px; padding: 28px; border: 1px solid var(--line); border-radius: 28px; background: rgba(255,255,255,.72); box-shadow: var(--shadow-soft); }
+    .wall-title { font-size: 11px; font-weight: 880; letter-spacing: .16em; color: var(--green); }
+    .wall-title strong { display: block; margin: 9px 0; color: var(--ink); font-size: 25px; line-height: 1.08; letter-spacing: -.04em; }
+    .wall-caption { margin: 0; color: var(--ink-soft); font-size: 11px; line-height: 1.5; }
+    .supporter-list { min-height: 130px; display: flex; align-content: flex-start; flex-wrap: wrap; gap: 9px; }
+    .supporter-chip { height: fit-content; padding: 11px 13px; border-radius: 999px; background: #edf3e9; color: var(--ink); font-size: 12px; font-weight: 750; animation: component-pop .5s ease both; }
+    .supporter-chip em { margin-left: 4px; color: var(--green); font-style: normal; font-weight: 880; }
+    .wall-empty { margin: auto; color: var(--ink-soft); font-size: 12px; text-align: center; }
+    .teaser { display: grid; grid-template-columns: 1fr 1fr; min-height: 310px; padding: 38px; border-radius: 30px; background: linear-gradient(135deg, #e3edf0, #f4eee5); overflow: hidden; align-items: center; }
+    .teaser .section-header { margin: 0; position: relative; z-index: 2; }
+    .teaser-visual { position: relative; min-height: 220px; display: grid; place-items: center; }
+    .teaser-wave { position: absolute; width: 70px; height: 70px; border: 2px solid rgba(93,143,166,.5); border-radius: 50%; animation: teaser-wave 2.4s ease-out infinite; }
+    .teaser-wave:nth-child(2) { animation-delay: .8s; }
+    .teaser-wave:nth-child(3) { animation-delay: 1.6s; }
+    .ear-glyph { font-size: 84px; filter: grayscale(.4); }
+    .teaser-hearing-svg { width: min(100%, 390px); overflow: visible; filter: drop-shadow(0 18px 24px rgba(71,75,87,.16)); }
+    .why { padding-top: 30px; padding-bottom: 75px; text-align: center; }
+    .why-quote { margin: 0 auto; max-width: 760px; font-size: clamp(25px, 4vw, 46px); line-height: 1.05; letter-spacing: -.05em; font-weight: 830; }
+    .why-quote span { color: var(--green); font-family: ui-serif, Georgia, serif; font-style: italic; font-weight: 520; }
+    .footer { padding: 30px 18px calc(34px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); text-align: center; color: var(--ink-soft); font-size: 10px; line-height: 1.65; }
+    .footer strong { display: block; margin-bottom: 4px; color: var(--ink); font-size: 11px; letter-spacing: .12em; }
+    .modal-backdrop { position: fixed; inset: 0; z-index: 80; display: none; background: rgba(11,28,23,.38); backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px); }
+    .modal-backdrop.open { display: block; animation: fade-in .2s ease both; }
+    .checkout-sheet { position: absolute; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); width: min(520px, calc(100% - 24px)); padding: 24px; border-radius: 28px; background: #fbfaf5; box-shadow: 0 30px 100px rgba(8,25,20,.35); transform: translate(-50%, 110%); }
+    .modal-backdrop.open .checkout-sheet { animation: sheet-up .34s cubic-bezier(.16,.85,.28,1) forwards; }
+    .sheet-handle { width: 38px; height: 4px; margin: -10px auto 18px; border-radius: 9px; background: rgba(23,55,46,.18); }
+    .sheet-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
+    .sheet-kicker { color: var(--green); font-size: 10px; font-weight: 850; letter-spacing: .15em; text-transform: uppercase; }
+    .sheet-title { margin: 5px 0 0; font-size: 25px; line-height: 1; letter-spacing: -.04em; }
+    .close-button { width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 50%; background: #fff; cursor: pointer; font-size: 18px; }
+    .checkout-amount { margin: 22px 0 17px; padding: 16px; border: 1px solid var(--line); border-radius: 17px; display: flex; justify-content: space-between; align-items: center; background: #fff; }
+    .checkout-amount span { color: var(--ink-soft); font-size: 12px; }
+    .checkout-amount strong { font-size: 27px; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+    .field-label { display: block; margin: 13px 0 7px; color: var(--ink-soft); font-size: 11px; font-weight: 760; }
+    .text-input { width: 100%; min-height: 49px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: #fff; color: var(--ink); }
+    .check-row { display: flex; align-items: flex-start; gap: 9px; margin: 14px 0; color: var(--ink-soft); font-size: 11px; line-height: 1.35; cursor: pointer; }
+    .check-row input { margin-top: 2px; accent-color: var(--green); }
+    .primary-button { width: 100%; min-height: 53px; padding: 12px 18px; border-radius: 16px; background: var(--ink); color: white; font-weight: 850; box-shadow: 0 12px 28px rgba(23,55,46,.22); }
+    .primary-button:hover { transform: translateY(-2px); box-shadow: 0 16px 34px rgba(23,55,46,.28); }
+    .sheet-note { margin: 12px 0 0; text-align: center; color: #74827d; font-size: 9px; }
+    .thank-card { position: absolute; left: 50%; top: 50%; width: min(450px, calc(100% - 28px)); padding: 28px; border-radius: 28px; background: #fbfaf5; box-shadow: 0 30px 100px rgba(8,25,20,.35); transform: translate(-50%,-45%) scale(.93); text-align: center; opacity: 0; }
+    .modal-backdrop.open .thank-card { animation: thank-in .42s cubic-bezier(.2,1.2,.25,1) forwards; }
+    .thank-icon { width: 67px; height: 67px; margin: -3px auto 15px; display: grid; place-items: center; border-radius: 22px; background: #dcebd8; color: var(--green); font-size: 29px; transform: rotate(-4deg); }
+    .thank-card h3 { margin: 0; font-size: 29px; letter-spacing: -.045em; }
+    .thank-card p { margin: 9px auto 19px; max-width: 330px; color: var(--ink-soft); font-size: 12px; line-height: 1.5; }
+    .thank-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .thank-actions .soft-button { min-height: 48px; }
+    .thank-actions .wide { grid-column: 1 / -1; background: var(--ink); color: #fff; border-color: var(--ink); }
+    .controls-backdrop { position: fixed; inset: 0; z-index: 90; display: none; background: rgba(11,28,23,.25); backdrop-filter: blur(4px); }
+    .controls-backdrop.open { display: block; animation: fade-in .2s ease; }
+    .controls-drawer { position: absolute; right: 0; top: 0; width: min(390px, 92vw); height: 100%; overflow-y: auto; padding: 22px 22px calc(30px + env(safe-area-inset-bottom)); background: #f9f7f0; box-shadow: -30px 0 80px rgba(12,30,24,.2); transform: translateX(100%); }
+    .controls-backdrop.open .controls-drawer { animation: drawer-in .3s cubic-bezier(.2,.85,.3,1) forwards; }
+    .controls-title { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 19px; }
+    .controls-title strong { font-size: 23px; letter-spacing: -.04em; }
+    .controls-title small { display: block; margin-top: 4px; color: var(--ink-soft); font-size: 10px; font-weight: 500; }
+    .control-group { padding: 14px 0; border-top: 1px solid var(--line); }
+    .control-label { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 8px; color: var(--ink-soft); font-size: 11px; font-weight: 760; }
+    .control-label output { color: var(--ink); font-variant-numeric: tabular-nums; }
+    .control-input, .control-select { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); font-weight: 720; }
+    .toggle-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 39px; color: var(--ink); font-size: 12px; font-weight: 700; }
+    .switch { position: relative; width: 43px; height: 25px; flex: 0 0 auto; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .switch-track { position: absolute; inset: 0; border-radius: 999px; background: #ccd4cf; cursor: pointer; transition: .2s ease; }
+    .switch-track::after { content: ""; position: absolute; width: 19px; height: 19px; left: 3px; top: 3px; border-radius: 50%; background: #fff; box-shadow: 0 2px 8px rgba(23,55,46,.2); transition: .2s ease; }
+    .switch input:checked + .switch-track { background: var(--green); }
+    .switch input:checked + .switch-track::after { transform: translateX(18px); }
+    .danger-button { width: 100%; min-height: 46px; border: 1px solid rgba(189,75,61,.2); border-radius: 13px; background: #fae9e5; color: #8e3429; cursor: pointer; font-weight: 800; }
+    .celebration-wash { position: fixed; inset: 0; z-index: 60; pointer-events: none; opacity: 0; background: radial-gradient(circle at 50% 42%, rgba(224,187,99,.32), rgba(118,174,107,.12) 38%, transparent 68%); }
+    .celebration-wash.active { animation: wash-pulse calc(1.4s / var(--speed)) ease-out; }
+    .particle-layer { position: fixed; inset: 0; z-index: 70; pointer-events: none; overflow: hidden; }
+    .particle { position: absolute; width: var(--size); height: var(--size); left: var(--x); top: var(--y); border-radius: var(--round,50%); background: var(--color); opacity: 0; animation: particle-fly calc(var(--duration) / var(--speed)) cubic-bezier(.15,.7,.2,1) forwards; animation-delay: var(--delay); }
+    .effect-ring { position: fixed; z-index: 65; width: 35px; height: 35px; border: 2px solid var(--green-2); border-radius: 50%; pointer-events: none; opacity: 0; transform: translate(-50%,-50%); }
+    .effect-ring.active { animation: ring-out calc(.8s / var(--speed)) ease-out; }
+    .toast { position: fixed; z-index: 120; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translate(-50%, 18px); max-width: calc(100% - 28px); padding: 11px 15px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 11px; font-weight: 750; box-shadow: var(--shadow); opacity: 0; pointer-events: none; }
+    .toast.show { animation: toast-in 2.3s ease both; }
+    .auto-hud, .presentation-badge { position: fixed; z-index: 75; display: none; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 999px; box-shadow: var(--shadow-soft); font-size: 11px; font-weight: 790; }
+    .auto-hud { left: 50%; top: 15px; transform: translateX(-50%); background: var(--ink); color: #fff; }
+    .auto-hud.show { display: flex; }
+    .auto-hud button { border: 0; border-radius: 999px; padding: 6px 9px; background: rgba(255,255,255,.16); color: #fff; cursor: pointer; font-size: 10px; font-weight: 760; }
+    .presentation-badge { right: 14px; top: 14px; background: rgba(255,255,255,.88); color: var(--ink); backdrop-filter: blur(12px); cursor: pointer; border: 1px solid var(--line); }
+    .site.presentation .demo-banner, .site.presentation .demo-only, .site.presentation .controls-backdrop.open { display: none !important; }
+    .site.presentation .presentation-badge { display: flex; }
+    .hidden-by-control { display: none !important; }
+    @keyframes object-enter { from { opacity: 0; transform: translateY(15px) scale(.95); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    @keyframes component-pop { 0% { opacity: 0; transform: scale(.78) translateY(7px); } 65% { opacity: 1; transform: scale(1.015) translateY(0); } 100% { opacity: 1; transform: scale(1); } }
+    @keyframes object-boost { 0%,100% { transform: scale(1); } 48% { transform: scale(1.025); } }
+    @keyframes object-hero { 0% { transform: scale(1); } 36% { transform: scale(1.11) rotate(-2deg); filter: drop-shadow(0 0 24px rgba(226,183,95,.65)); } 70% { transform: scale(1.035) rotate(1deg); } 100% { transform: scale(1); } }
+    @keyframes progress-shine { to { transform: translateX(120%); } }
+    @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes slide-small { from { opacity: 0; transform: translateY(-6px); } }
+    @keyframes sheet-up { to { transform: translate(-50%,0); } }
+    @keyframes thank-in { to { opacity: 1; transform: translate(-50%,-50%) scale(1); } }
+    @keyframes drawer-in { to { transform: translateX(0); } }
+    @keyframes wash-pulse { 0% { opacity: 0; transform: scale(.8); } 30% { opacity: 1; } 100% { opacity: 0; transform: scale(1.18); } }
+    @keyframes ring-out { 0% { opacity: .9; transform: translate(-50%,-50%) scale(.2); } 100% { opacity: 0; transform: translate(-50%,-50%) scale(6); } }
+    @keyframes particle-fly { 0% { opacity: 0; transform: translate3d(0,22px,0) scale(.2) rotate(0); } 18% { opacity: .95; } 100% { opacity: 0; transform: translate3d(var(--drift),calc(-1 * var(--rise)),0) scale(1) rotate(var(--spin)); } }
+    @keyframes toast-in { 0%,100% { opacity: 0; transform: translate(-50%,18px); } 12%,80% { opacity: 1; transform: translate(-50%,0); } }
+    @keyframes teaser-wave { 0% { transform: scale(.35); opacity: 0; } 25% { opacity: .7; } 100% { transform: scale(2.6); opacity: 0; } }
+    @keyframes dash-travel { from { stroke-dashoffset: 140; } to { stroke-dashoffset: -140; } }
+    @keyframes breathe { 0%,100% { transform: scale(1); } 50% { transform: scale(1.018); } }
+    @keyframes glow-eye { 0%,100% { filter: drop-shadow(0 0 3px #e3ba60); } 50% { filter: drop-shadow(0 0 13px #ffd878); } }
+    .breathing { animation: breathe calc(3.8s / var(--speed)) ease-in-out infinite; transform-origin: center; }
+    .dragon-eye-lit { animation: glow-eye calc(2.2s / var(--speed)) ease-in-out infinite; }
+    .travel-path { stroke-dasharray: 18 122; animation: dash-travel calc(2s / var(--speed)) linear infinite; }
+    @media (max-width: 800px) {
+      .nav { height: 58px; }
+      .brand small, .nav-link { display: none; }
+      .icon-button span.label { display: none; }
+      .icon-button { min-width: 38px; justify-content: center; padding: 9px; }
+      .hero { width: min(100% - 20px, 620px); padding: 22px 0 40px; }
+      .hero-heading { margin-bottom: 13px; }
+      h1 { font-size: clamp(31px, 9vw, 47px); }
+      .today-line { margin-top: 6px; }
+      .build-switcher { justify-content: flex-start; flex-wrap: nowrap; overflow-x: auto; padding: 2px 1px 8px; margin: 15px 0 8px; scrollbar-width: none; }
+      .build-switcher::-webkit-scrollbar { display: none; }
+      .theme-pill { flex: 0 0 auto; min-height: 38px; padding: 8px 12px; }
+      .experience-tools { margin-bottom: 10px; }
+      .soft-button { min-height: 36px; padding: 8px 12px; }
+      .stage-shell { grid-template-columns: 1fr; min-height: 0; border-radius: 26px; }
+      .object-panel { padding: 17px 16px 8px; border-right: 0; border-bottom: 1px solid var(--line); }
+      .object-label strong { font-size: 15px; }
+      .object-canvas { min-height: 278px; }
+      .build-object { width: min(94%, 390px); height: 285px; }
+      .hover-note { bottom: 1px; }
+      .donation-panel { padding: 18px 16px 17px; }
+      .progress-percent { font-size: 36px; }
+      .progress-status { min-height: 38px; margin: 12px 0; padding: 10px 12px; }
+      .amount-grid { grid-template-columns: repeat(6, minmax(52px,1fr)); gap: 6px; overflow-x: auto; padding: 2px 1px 7px; scrollbar-width: none; }
+      .amount-button { min-height: 48px; font-size: 14px; border-radius: 14px; }
+      .amount-button.custom { font-size: 10px; }
+      .reset-row { margin-top: 8px; }
+      .simulation-note { margin-top: 6px; }
+      .section { width: min(100% - 24px, 650px); padding: 50px 0; }
+      .allocation-grid { grid-template-columns: 1fr; }
+      .impact-card, .wall-card, .teaser { grid-template-columns: 1fr; padding: 24px; gap: 22px; border-radius: 25px; }
+      .impact-result { min-height: 175px; }
+      .impact-amount { font-size: 48px; }
+      .teaser { text-align: center; }
+      .teaser-visual { min-height: 170px; }
+      .checkout-sheet { padding: 20px; border-radius: 25px 25px 20px 20px; }
+      .thank-card { padding: 23px 19px; }
+    }
+    @media (max-width: 410px) and (max-height: 860px) {
+      .demo-banner { min-height: 34px; padding: 7px 10px; font-size: 10px; }
+      .hero { padding-top: 14px; }
+      .hero-heading .eyebrow { margin-bottom: 5px; }
+      .experience-tools { display: none; }
+      .object-canvas { min-height: 245px; }
+      .build-object { height: 255px; }
+      .progress-status { font-size: 11px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .site:not(.motion-enabled) { scroll-behavior: auto; }
+      .site:not(.motion-enabled) *, .site:not(.motion-enabled) *::before, .site:not(.motion-enabled) *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+    }
+    .site.reduced-motion *, .site.reduced-motion *::before, .site.reduced-motion *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+
+    /* Visual system v2 — one bold campaign stage, fewer dashboard cards. */
+    :root {
+      --acid: #c9f59a;
+      --acid-2: #9cda78;
+      --forest: #123d32;
+      --forest-deep: #0c2d25;
+      --warm: #fffbf1;
+      --coral: #ff8068;
+      --shadow: 0 30px 90px rgba(18,61,50,.18);
+    }
+    .site {
+      background:
+        radial-gradient(circle at 7% 5%, rgba(201,245,154,.38), transparent 23%),
+        radial-gradient(circle at 95% 16%, rgba(255,190,130,.26), transparent 21%),
+        #f8f4e9;
+    }
+    .demo-banner { background: var(--forest-deep); min-height: 34px; padding: 7px 18px; }
+    .demo-banner strong { color: var(--acid); }
+    .nav { height: 70px; padding-inline: max(24px, calc((100vw - 1240px)/2)); background: rgba(248,244,233,.78); }
+    .brand-mark { background: var(--coral); color: #17372e; border-radius: 50%; box-shadow: 0 7px 0 rgba(18,61,50,.12); }
+    .hero { width: min(1240px, calc(100% - 44px)); padding: 48px 0 72px; }
+    .hero-heading { max-width: none; margin: 0 0 24px; text-align: left; display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 30px; }
+    .hero-heading .eyebrow { grid-column: 1 / -1; margin: 0 0 -14px; }
+    .hero-heading h1 { font-size: clamp(42px, 5.2vw, 72px); max-width: 930px; }
+    .today-line { display: block; margin: 3px 0 0; color: var(--green); font-size: .82em; }
+    .build-switcher { justify-content: flex-start; margin: 0 0 18px; gap: 9px; }
+    .theme-pill { min-height: 46px; padding: 10px 16px; background: rgba(255,255,255,.72); border-color: rgba(18,61,50,.1); box-shadow: 0 5px 0 rgba(18,61,50,.07); }
+    .theme-pill:hover { transform: translateY(-3px); box-shadow: 0 8px 0 rgba(18,61,50,.08); }
+    .theme-pill[aria-pressed="true"] { background: var(--acid); color: var(--forest-deep); border-color: var(--forest-deep); box-shadow: 0 5px 0 var(--forest-deep); }
+    .experience-tools { position: absolute; right: 26px; top: 25px; z-index: 5; margin: 0; }
+    .stage-shell {
+      grid-template-columns: minmax(0, 1.38fr) minmax(330px, .62fr); min-height: 590px;
+      border: 0; border-radius: 42px; background: var(--forest); box-shadow: 0 28px 0 rgba(18,61,50,.08), var(--shadow);
+    }
+    .stage-shell::before {
+      z-index: 0; opacity: .28; mask-image: none;
+      background-image: radial-gradient(rgba(201,245,154,.42) .8px, transparent .8px); background-size: 22px 22px;
+    }
+    .object-panel { position: relative; z-index: 1; padding: 34px; border-right: 0; color: #fff; overflow: hidden; }
+    .object-panel::before {
+      content: ""; position: absolute; width: 440px; height: 440px; left: 50%; top: 52%; transform: translate(-50%,-50%);
+      border-radius: 50%; border: 1px solid rgba(201,245,154,.16); box-shadow: 0 0 0 55px rgba(201,245,154,.035), 0 0 0 110px rgba(201,245,154,.022);
+    }
+    .object-toolbar { z-index: 3; }
+    .object-label { color: rgba(255,255,255,.5); }
+    .object-label strong { color: #fff; font-size: 21px; }
+    .object-toolbar .icon-button { background: rgba(255,255,255,.1); color: #fff; border-color: rgba(255,255,255,.14); backdrop-filter: blur(10px); }
+    .object-toolbar .icon-button:hover { background: rgba(255,255,255,.18); }
+    .object-canvas { min-height: 470px; z-index: 2; }
+    .object-canvas::before { width: min(70%, 410px); background: radial-gradient(circle, rgba(201,245,154,.26), rgba(201,245,154,.06) 55%, transparent 72%) !important; filter: blur(0); }
+    .build-object { width: min(92%, 520px); height: min(96%, 485px); filter: drop-shadow(0 25px 24px rgba(0,0,0,.22)) saturate(1.16) brightness(1.11); }
+    .build-object:hover { filter: drop-shadow(0 30px 28px rgba(0,0,0,.28)) saturate(1.2) brightness(1.13); }
+    #svg-mugwort #mugwort-stem { stroke: #8ed08b; }
+    #svg-mugwort path[fill="url(#leafGreen)"] { stroke: #aee09b; }
+    #svg-sachet { filter: drop-shadow(0 25px 24px rgba(0,0,0,.25)) saturate(1.25) brightness(1.08); }
+    #svg-dragon { filter: drop-shadow(0 25px 24px rgba(0,0,0,.25)) saturate(1.18) brightness(1.12); }
+    .hover-note { color: rgba(255,255,255,.48); bottom: 0; }
+    .donation-panel { position: relative; z-index: 2; margin: 14px 14px 14px 0; padding: 32px; border-radius: 31px; background: var(--warm); box-shadow: 0 18px 50px rgba(0,0,0,.16); }
+    .progress-kicker { align-items: center; }
+    .progress-kicker span { color: var(--green); }
+    .progress-percent { font-size: 58px; color: var(--forest-deep); }
+    .progress-bar { height: 17px; margin: 15px 0 10px; background: #dfe7d8; }
+    .progress-fill { background: linear-gradient(90deg, var(--forest), var(--acid-2)); }
+    .progress-status { margin: 23px 0 22px; background: var(--acid); color: var(--forest-deep); border: 1px solid rgba(18,61,50,.1); box-shadow: 0 5px 0 rgba(18,61,50,.08); }
+    .progress-status::before { background: var(--forest); color: var(--acid); }
+    .amount-label { color: var(--forest-deep); font-size: 12px; }
+    .amount-grid { gap: 10px; }
+    .amount-button { min-height: 61px; border: 1px solid rgba(18,61,50,.12); border-radius: 18px; box-shadow: 0 5px 0 rgba(18,61,50,.11); background: #fff; font-size: 18px; }
+    .amount-button:hover { transform: translateY(-3px); box-shadow: 0 8px 0 rgba(18,61,50,.12); background: #fff; }
+    .amount-button:active, .amount-button.pressed { transform: translateY(4px); box-shadow: 0 1px 0 rgba(18,61,50,.11); background: var(--acid); }
+    .amount-button[data-amount="50"] { background: var(--forest); color: #fff; border-color: var(--forest); }
+    .amount-button.custom { color: var(--green); font-size: 12px; }
+    .reset-row { margin-top: 20px; }
+    .section { width: min(1120px, calc(100% - 44px)); }
+    .section-header .eyebrow { color: var(--coral); }
+    .allocation-card { border: 0; box-shadow: 0 7px 0 rgba(18,61,50,.08); background: rgba(255,255,255,.82); }
+    .allocation-card:hover { transform: translateY(-4px); box-shadow: 0 11px 0 rgba(18,61,50,.08); }
+    .allocation-icon { background: var(--acid); }
+    .impact-card { background: var(--forest-deep); border-radius: 36px; box-shadow: 0 18px 0 rgba(18,61,50,.08); }
+    .impact-amount { color: var(--acid); }
+    .wall-card { border: 0; background: #fffaf0; box-shadow: 0 8px 0 rgba(18,61,50,.08); }
+    .supporter-chip { background: var(--acid); }
+    .teaser { background: linear-gradient(135deg, #dcebed 0%, #f9e8d9 100%); box-shadow: 0 8px 0 rgba(18,61,50,.07); }
+    .checkout-sheet, .thank-card { background: var(--warm); border: 1px solid rgba(255,255,255,.7); }
+    .primary-button { background: var(--forest); color: #fff; box-shadow: 0 7px 0 var(--forest-deep); }
+    .primary-button:hover { transform: translateY(-2px); box-shadow: 0 9px 0 var(--forest-deep); }
+    .primary-button:active { transform: translateY(5px); box-shadow: 0 2px 0 var(--forest-deep); }
+    .thank-icon { background: var(--acid); }
+    @media (max-width: 800px) {
+      .demo-banner { min-height: 42px; padding: 7px 12px; line-height: 1.2; }
+      .nav { height: 60px; padding-inline: 14px; }
+      .brand-mark { width: 36px; height: 36px; }
+      .hero { width: calc(100% - 18px); padding: 26px 0 48px; }
+      .hero-heading { display: block; margin: 0 10px 17px; }
+      .hero-heading .eyebrow { margin-bottom: 8px; }
+      .hero-heading h1 { font-size: clamp(39px, 11vw, 55px); line-height: .97; }
+      .today-line { display: block; margin: 5px 0 0; font-size: .84em; line-height: 1; }
+      .build-switcher { margin: 0 0 14px; padding: 4px 10px 9px; }
+      .theme-pill { min-height: 43px; box-shadow: 0 4px 0 rgba(18,61,50,.08); }
+      .experience-tools { display: none; }
+      .stage-shell { grid-template-columns: 1fr; border-radius: 31px; box-shadow: 0 14px 0 rgba(18,61,50,.08), var(--shadow); }
+      .object-panel { padding: 22px 18px 9px; border: 0; min-height: 377px; }
+      .object-panel::before { width: 290px; height: 290px; top: 55%; box-shadow: 0 0 0 38px rgba(201,245,154,.035), 0 0 0 76px rgba(201,245,154,.022); }
+      .object-label strong { font-size: 17px; }
+      .object-canvas { min-height: 305px; }
+      .build-object { width: min(96%, 390px); height: 315px; filter: drop-shadow(0 20px 20px rgba(0,0,0,.22)) saturate(1.2) brightness(1.14); }
+      .donation-panel { margin: 0 8px 8px; padding: 22px 18px 18px; border-radius: 25px; }
+      .progress-kicker { align-items: flex-end; }
+      .progress-percent { font-size: 46px; }
+      .progress-status { margin: 15px 0 16px; }
+      .amount-grid { grid-template-columns: repeat(3, 1fr); overflow: visible; gap: 8px; }
+      .amount-button { min-height: 55px; }
+      .section { width: calc(100% - 24px); }
+    }
+    @media (max-width: 410px) and (max-height: 860px) {
+      .demo-banner { min-height: 36px; padding-block: 5px; }
+      .nav { height: 54px; }
+      .hero { padding-top: 14px; }
+      .hero-heading { margin-bottom: 11px; }
+      .hero-heading .eyebrow { margin-bottom: 5px; font-size: 9px; }
+      .hero-heading h1 { font-size: 34px; }
+      .today-line { margin-top: 2px; }
+      .build-switcher { margin-bottom: 5px; padding-bottom: 7px; }
+      .theme-pill { min-height: 39px; padding-block: 7px; }
+      .object-panel { min-height: 246px; padding-top: 16px; }
+      .object-panel::before { width: 220px; height: 220px; }
+      .object-canvas { min-height: 188px; }
+      .build-object { height: 213px; width: min(86%, 305px); }
+      .hover-note { display: none; }
+      .donation-panel { padding: 15px 18px 16px; }
+      .progress-percent { font-size: 39px; }
+      .progress-bar { height: 13px; margin: 8px 0 7px; }
+      .progress-status { min-height: 34px; margin: 10px 0; padding: 8px 10px; }
+      .amount-label { margin-bottom: 7px; }
+      .amount-button { min-height: 48px; }
+      .reset-row, .simulation-note { display: none; }
+    }
+    .growth-caption {
+      position: absolute; left: 50%; bottom: 2px; z-index: 6; transform: translateX(-50%);
+      min-width: 240px; padding: 9px 15px; display: flex; align-items: center; justify-content: center; gap: 10px;
+      border: 1px solid rgba(255,255,255,.14); border-radius: 999px; background: rgba(8,36,29,.66);
+      color: rgba(255,255,255,.72); backdrop-filter: blur(10px); font-size: 11px; font-weight: 540;
+    }
+    .growth-caption span { color: var(--acid); font-size: 12px; font-weight: 680; }
+    .growth-caption strong { font-weight: 520; }
+    .progress-bar { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+    .progress-percent { font-family: ui-serif, Georgia, serif; font-size: 35px; font-weight: 520; font-style: italic; }
+    .build-object [data-unlock].up-next { opacity: .12 !important; filter: saturate(.25); }
+    h1 { font-family: "Avenir Next Rounded", "SF Pro Rounded", "Avenir Next", sans-serif; font-weight: 690; }
+    .progress-status { min-height: 0; margin: 14px 0; padding: 0; border: 0; background: transparent; box-shadow: none; color: var(--green); font-family: ui-serif, Georgia, serif; font-size: 14px; font-weight: 520; font-style: italic; }
+    .progress-status::before { display: none; }
+    .progress-meta { color: rgba(18,61,50,.5); font-size: 10px; }
+    .amount-label { font-family: ui-serif, Georgia, serif; font-size: 15px; font-weight: 520; }
+    .amount-grid { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; }
+    .amount-button {
+      flex: 1 1 28%; min-width: 77px; min-height: 51px; border: 0; border-radius: 999px;
+      font-family: "Avenir Next Rounded", "SF Pro Rounded", "Avenir Next", sans-serif;
+      font-size: 16px; font-weight: 560; letter-spacing: -.015em; box-shadow: 0 5px 14px rgba(18,61,50,.11);
+    }
+    .amount-button:nth-child(2), .amount-button:nth-child(5) { transform: translateY(3px); }
+    .amount-button:hover { border-radius: 999px; box-shadow: 0 10px 22px rgba(18,61,50,.14); }
+    .amount-button:active, .amount-button.pressed { transform: translateY(3px) scale(.95); box-shadow: 0 2px 7px rgba(18,61,50,.11); }
+    .amount-button[data-amount="50"] { background: var(--forest); color: var(--acid); }
+    .theme-pill, .soft-button, .icon-button, .mini-button, .primary-button { border-radius: 999px; font-weight: 580; }
+    .theme-pill { border: 0; box-shadow: 0 5px 14px rgba(18,61,50,.09); }
+    .theme-pill[aria-pressed="true"] { border: 0; box-shadow: inset 0 0 0 1.5px var(--forest), 0 5px 14px rgba(18,61,50,.11); }
+    #svg-student_art { filter: drop-shadow(0 25px 25px rgba(0,0,0,.2)) saturate(.9) brightness(1.08); }
+    @media (max-width: 800px) {
+      .growth-caption { bottom: -2px; min-width: 218px; padding: 7px 12px; font-size: 10px; }
+      .amount-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+      .amount-button { min-width: 0; min-height: 47px; }
+      .amount-button:nth-child(2), .amount-button:nth-child(5) { transform: none; }
+    }
+    .artist-credit { display: none; position: absolute; left: 28px; right: 28px; bottom: 56px; z-index: 7; color: #fff; text-align: center; }
+    .artist-credit strong { display: inline; padding: 6px 10px; border-radius: 999px; background: rgba(8,36,29,.72); font-family: ui-serif, Georgia, serif; font-size: 13px; font-weight: 520; }
+    .artist-credit span { display: block; margin-top: 8px; color: rgba(255,255,255,.52); font-size: 9px; }
+    body[data-theme="student_art"] .artist-credit { display: block; }
+    body[data-theme="student_art"] .hover-note { display: none; }
+    .artist-exhibit { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; padding: 30px; border-radius: 30px; background: #fffaf0; box-shadow: 0 8px 0 rgba(18,61,50,.08); }
+    .artist-exhibit h2 { font-family: ui-serif, Georgia, serif; font-weight: 520; }
+    .artist-exhibit details { padding: 20px; border-radius: 22px; background: #eef1e8; color: var(--ink-soft); font-size: 12px; line-height: 1.55; }
+    .artist-exhibit summary { color: var(--ink); cursor: pointer; font-size: 15px; font-weight: 620; }
+    .artist-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+    .merch-pills { display: flex; flex-wrap: wrap; gap: 7px; margin: 15px 0 8px; }
+    .merch-pills span { padding: 7px 11px; border-radius: 999px; background: #fff; color: var(--ink); }
+    @media (max-width:800px) { .artist-exhibit { grid-template-columns: 1fr; padding: 22px; } .artist-credit { bottom: 50px; } }
+    .causal-badge { position: absolute; left: 50%; top: 51%; z-index: 9; padding: 9px 14px; border-radius: 999px; background: var(--acid); color: var(--forest-deep); box-shadow: 0 10px 30px rgba(0,0,0,.18); font-size: 12px; font-weight: 620; opacity: 0; pointer-events: none; transform: translate(-50%,10px) scale(.92); }
+    .causal-badge.show { animation: causal-pop 1.6s cubic-bezier(.2,.9,.25,1) both; }
+    @keyframes causal-pop { 0% { opacity:0; transform:translate(-50%,12px) scale(.9); } 18%,72% { opacity:1; transform:translate(-50%,0) scale(1); } 100% { opacity:0; transform:translate(-50%,-12px) scale(.98); } }
+  </style>
+</head>
+<body data-theme="mugwort">
+  <div class="site motion-enabled" id="site">
+    <div class="demo-banner demo-only" role="status">
+      <strong>INTERACTIVE CONCEPT DEMO</strong><span class="demo-dot"></span><span>No real payments are collected. Everything here is simulated.</span>
+    </div>
+    <nav class="nav" aria-label="Main navigation">
+      <div class="brand" aria-label="MedFuse logo placeholder"><span class="brand-mark">M</span><span>MedFuse<small>logo placeholder</small></span></div>
+      <div class="nav-links">
+        <button class="nav-link" data-scroll="daily-build">Daily Build</button>
+        <button class="nav-link" data-scroll="why-medfuse">Why it matters</button>
+        <button class="nav-link" id="nav-random">Try another build</button>
+        <button class="icon-button" id="mute-toggle" aria-pressed="false" title="Sound is muted"><span class="label">Sound off</span></button>
+        <button class="icon-button demo-only" id="open-controls"><span class="label">Demo Controls</span></button>
+      </div>
+    </nav>
+
+    <main class="main">
+      <section class="hero" id="daily-build">
+        <div class="hero-heading">
+          <div class="eyebrow">MedFuse Daily Build</div>
+          <h1>Today we’re building:<span class="today-line" id="today-title">Mugwort Leaf / 艾叶</span></h1>
+        </div>
+        <div class="build-switcher" aria-label="Try another Daily Build">
+          <button class="theme-pill" data-theme="mugwort" aria-pressed="true">Mugwort</button>
+          <button class="theme-pill" data-theme="sachet" aria-pressed="false">Herbal Sachet</button>
+          <button class="theme-pill" data-theme="dragon" aria-pressed="false">Dragon</button>
+          <button class="theme-pill" data-theme="sound" aria-pressed="false">Sound</button>
+          <button class="theme-pill" data-theme="hearing" aria-pressed="false">Hearing</button>
+          <button class="theme-pill" data-theme="student_art" aria-pressed="false">Student Art</button>
+        </div>
+        <div class="experience-tools demo-only">
+          <button class="soft-button watch-button" id="watch-demo">▶ Watch Demo · 16 sec</button>
+          <button class="soft-button" id="presentation-mode">▣ Presentation Mode</button>
+        </div>
+
+        <div class="stage-shell" id="stage-shell">
+          <div class="object-panel">
+            <div class="object-toolbar">
+              <div class="object-label">Today’s build<strong id="object-name">Mugwort Leaf</strong></div>
+              <button class="icon-button sound-toggle" id="tap-hear" title="Play a gentle synthesized tone">♪ <span class="label">Tap to hear</span></button>
+            </div>
+            <div class="object-canvas" id="object-canvas" aria-live="polite">
+              <svg class="build-object active" id="svg-mugwort" data-theme="mugwort" viewBox="0 0 420 420" role="img" aria-label="An interactive layered mugwort plant">
+                <defs>
+                  <linearGradient id="leafGreen" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#9bc08b"/><stop offset="1" stop-color="#3c775c"/></linearGradient>
+                  <pattern id="leafTexture" width="11" height="11" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#fff" opacity=".18"/></pattern>
+                </defs>
+                <g data-unlock="100" class="breathing"><circle cx="210" cy="218" r="138" fill="none" stroke="#6fa16b" stroke-width="2" opacity=".18"/><circle cx="210" cy="218" r="154" fill="none" stroke="#ddb558" stroke-width="1" opacity=".18"/></g>
+                <path data-unlock="0" id="mugwort-stem" d="M215 367 C212 342 212 322 213 302" fill="none" stroke="#3f7158" stroke-width="9" stroke-linecap="round"/>
+                <path data-unlock="10" d="M212 318 C188 313 169 301 151 281 C177 279 199 288 214 305 C207 286 208 272 215 258 C227 279 226 299 216 315Z" fill="url(#leafGreen)" stroke="#3b6b52" stroke-width="3"/>
+                <g data-unlock="20" fill="none" stroke="#71a66e" stroke-width="7" stroke-linecap="round"><path d="M214 305 C194 288 174 273 148 263"/></g>
+                <g data-unlock="30"><path d="M204 284 C172 282 143 265 121 236 C154 231 184 242 209 263 C198 241 197 224 205 207 C221 231 224 257 213 280Z" fill="url(#leafGreen)" stroke="#3b6b52" stroke-width="3"/></g>
+                <g data-unlock="40" fill="none" stroke="#71a66e" stroke-width="7" stroke-linecap="round"><path d="M211 270 C235 249 259 235 287 226"/></g>
+                <g data-unlock="50"><path d="M214 248 C243 227 277 222 309 230 C289 256 258 271 219 270 C247 276 267 290 280 313 C250 312 227 294 214 267Z" fill="url(#leafGreen)" stroke="#3b6b52" stroke-width="3"/></g>
+                <g data-unlock="60"><path d="M207 211 C174 198 151 174 142 142 C173 149 199 166 213 196 C206 166 211 141 226 120 C239 153 233 184 214 208Z" fill="url(#leafGreen)" stroke="#3b6b52" stroke-width="3"/><path d="M211 175 C237 149 270 138 305 142 C291 174 263 196 219 199 C247 201 270 211 286 230 C256 236 231 224 214 198Z" fill="url(#leafGreen)" stroke="#3b6b52" stroke-width="3"/></g>
+                <g data-unlock="70" fill="none" stroke="#d7ead3" stroke-width="2" stroke-linecap="round">
+                  <path d="M212 301 L154 257 M181 278 L158 276 M185 281 L183 253"/><path d="M212 263 L279 241 M247 252 L266 233 M250 252 L272 266"/><path d="M211 204 L166 158 M189 181 L165 179 M190 182 L194 157"/><path d="M215 194 L275 156 M245 175 L264 151 M246 174 L276 186"/>
+                </g>
+                <g data-unlock="80" opacity=".4"><path d="M204 284 C172 282 143 265 121 236 C154 231 184 242 209 263 C198 241 197 224 205 207 C221 231 224 257 213 280Z" fill="url(#leafTexture)"/><path d="M214 248 C243 227 277 222 309 230 C289 256 258 271 219 270 C247 276 267 290 280 313 C250 312 227 294 214 267Z" fill="url(#leafTexture)"/></g>
+                <g data-unlock="90"><path d="M215 367 C209 311 218 262 208 210 C203 180 204 147 211 104" fill="none" stroke="#9bd791" stroke-width="3" stroke-linecap="round" opacity=".7"/></g>
+                <g data-unlock="100" fill="#e0b65c"><circle cx="91" cy="175" r="4"/><circle cx="329" cy="206" r="3"/><circle cx="105" cy="311" r="3"/><circle cx="298" cy="101" r="4"/><circle cx="251" cy="73" r="2.5"/></g>
+              </svg>
+
+              <svg class="build-object" id="svg-sachet" data-theme="sachet" viewBox="0 0 420 420" role="img" aria-label="An interactive herbal sachet filling with symbolic ingredients">
+                <defs><linearGradient id="sachetFill" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e98d61"/><stop offset="1" stop-color="#b9473a"/></linearGradient><pattern id="sachetPattern" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M12 3 C12 8 8 12 3 12 C8 12 12 16 12 21 C12 16 16 12 21 12 C16 12 12 8 12 3Z" fill="none" stroke="#f8dca7" stroke-width="1.5"/></pattern></defs>
+                <path data-unlock="0" d="M126 139 Q210 111 294 139 L280 326 Q210 362 140 326Z" fill="#f6e5c6" stroke="#8d5142" stroke-width="4"/>
+                <path data-unlock="10" d="M140 326 Q210 362 280 326 L271 237 Q210 260 149 237Z" fill="url(#sachetFill)" opacity=".9"/>
+                <g data-unlock="20"><path d="M111 79 C126 101 142 114 161 124 C134 131 111 114 111 79Z" fill="#6b9b66" stroke="#3f7158" stroke-width="3"/><path d="M112 80 L151 119" stroke="#d8ead0" stroke-width="2"/></g>
+                <g data-unlock="30"><circle cx="220" cy="89" r="17" fill="#ddae54"/><circle cx="220" cy="89" r="7" fill="#8e5141"/><path d="M220 106 C214 128 210 145 211 165" stroke="#6f855c" stroke-width="4" fill="none"/></g>
+                <g data-unlock="40"><path d="M315 86 C309 113 291 128 265 133 C272 104 289 91 315 86Z" fill="#739e65" stroke="#3f7158" stroke-width="3"/><path d="M310 92 L272 126" stroke="#d8ead0" stroke-width="2"/><circle cx="307" cy="135" r="7" fill="#c76550"/></g>
+                <path data-unlock="50" d="M141 168 Q210 190 279 168 L273 315 Q210 342 147 315Z" fill="url(#sachetPattern)"/>
+                <g data-unlock="60" fill="none" stroke="#773f37" stroke-width="6" stroke-linecap="round"><path d="M128 139 Q210 169 292 139"/><path d="M172 145 Q178 104 145 77"/></g>
+                <path data-unlock="70" d="M248 145 Q242 104 275 77" fill="none" stroke="#773f37" stroke-width="6" stroke-linecap="round"/>
+                <g data-unlock="80" fill="none" stroke="#b8785d" stroke-width="3" stroke-linecap="round"><path d="M299 217 C330 204 334 183 317 169"/><path d="M307 242 C350 226 355 195 338 179"/></g>
+                <path data-unlock="90" d="M303 268 C336 260 348 242 344 222" fill="none" stroke="#e2b75f" stroke-width="4" stroke-linecap="round"/>
+                <g data-unlock="100" fill="#e2b75f"><circle cx="98" cy="196" r="4"/><circle cx="329" cy="296" r="4"/><circle cx="119" cy="278" r="3"/></g>
+              </svg>
+
+              <svg class="build-object" id="svg-dragon" data-theme="dragon" viewBox="0 0 420 420" role="img" aria-label="An interactive dragon head assembled from an outline">
+                <defs><linearGradient id="dragonFill" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d6654d"/><stop offset="1" stop-color="#9d302b"/></linearGradient></defs>
+                <path data-unlock="0" d="M110 258 C113 195 145 144 204 129 C262 114 313 150 320 205 C326 256 295 310 226 328 C168 343 117 314 110 258Z" fill="none" stroke="#a75a4a" stroke-width="4" stroke-dasharray="8 8"/>
+                <path data-unlock="10" d="M152 154 L130 75 L186 132" fill="#e0b764" stroke="#8f4c3f" stroke-width="5" stroke-linejoin="round"/>
+                <path data-unlock="20" d="M259 134 L290 65 L300 166" fill="#e0b764" stroke="#8f4c3f" stroke-width="5" stroke-linejoin="round"/>
+                <path data-unlock="30" d="M118 247 C126 187 161 148 211 139 C262 131 304 159 313 207 C322 255 288 299 227 318 C169 334 124 303 118 247Z" fill="url(#dragonFill)" stroke="#873a31" stroke-width="5"/>
+                <g data-unlock="40"><path d="M153 213 Q175 190 197 211 Q176 238 153 213Z" fill="#f6e4a7" stroke="#70342d" stroke-width="4"/><circle class="dragon-eye-lit" cx="177" cy="211" r="7" fill="#17372e"/></g>
+                <g data-unlock="50"><path d="M239 205 Q264 181 289 205 Q263 234 239 205Z" fill="#f6e4a7" stroke="#70342d" stroke-width="4"/><circle class="dragon-eye-lit" cx="264" cy="204" r="7" fill="#17372e"/></g>
+                <g data-unlock="60" fill="#e98b67" stroke="#913d32" stroke-width="2"><path d="M190 166 Q208 143 226 165 Q208 187 190 166Z"/><path d="M164 179 Q179 159 194 178 Q179 198 164 179Z"/><path d="M224 177 Q241 155 258 176 Q241 198 224 177Z"/></g>
+                <g data-unlock="70" fill="none" stroke="#6f342e" stroke-width="4" stroke-linecap="round"><path d="M154 249 C104 229 73 233 52 248"/><path d="M156 268 C105 263 74 278 58 301"/></g>
+                <g data-unlock="80" fill="none" stroke="#6f342e" stroke-width="4" stroke-linecap="round"><path d="M283 244 C333 219 360 223 378 238"/><path d="M281 267 C333 258 359 270 373 292"/></g>
+                <g data-unlock="90"><path d="M174 284 Q213 310 256 279 Q236 328 207 330 Q180 324 174 284Z" fill="#f1c78b" stroke="#74342e" stroke-width="4"/><path d="M196 290 L205 310 L213 292 M230 289 L222 311" fill="none" stroke="#fff4d4" stroke-width="5"/><path d="M139 230 C165 243 177 255 185 274 M302 226 C278 239 266 250 258 271 M205 145 C208 178 211 201 211 229" fill="none" stroke="#f0c678" stroke-width="5" stroke-linecap="round"/></g>
+                <g data-unlock="100" fill="#f1c968"><circle cx="91" cy="167" r="5"/><circle cx="334" cy="161" r="4"/><circle cx="343" cy="313" r="3"/><circle cx="93" cy="329" r="3"/></g>
+              </svg>
+
+              <svg class="build-object" id="svg-sound" data-theme="sound" viewBox="0 0 420 420" role="img" aria-label="An interactive sound pulse expanding through space">
+                <defs><linearGradient id="soundBlue" x1="0" x2="1"><stop stop-color="#315e78"/><stop offset="1" stop-color="#80b4bf"/></linearGradient></defs>
+                <g data-unlock="0"><rect x="72" y="145" width="91" height="135" rx="25" fill="#e6f0f1" stroke="#315e78" stroke-width="5"/><circle cx="117" cy="212" r="30" fill="url(#soundBlue)"/><circle cx="117" cy="212" r="12" fill="#f5fbf9"/></g>
+                <path data-unlock="10" d="M177 177 Q216 212 177 247" fill="none" stroke="#5d8fa6" stroke-width="9" stroke-linecap="round"/>
+                <path data-unlock="20" d="M201 152 Q264 212 201 272" fill="none" stroke="#5d8fa6" stroke-width="8" stroke-linecap="round"/>
+                <path data-unlock="30" d="M226 127 Q315 212 226 297" fill="none" stroke="#6aa7ad" stroke-width="7" stroke-linecap="round"/>
+                <path data-unlock="40" d="M252 103 Q365 212 252 321" fill="none" stroke="#91bdb9" stroke-width="6" stroke-linecap="round"/>
+                <path data-unlock="50" d="M166 212 H236" fill="none" stroke="#e3b85f" stroke-width="7" stroke-linecap="round"/>
+                <path data-unlock="60" d="M236 212 H287" fill="none" stroke="#e3b85f" stroke-width="7" stroke-linecap="round"/>
+                <path data-unlock="70" class="travel-path" d="M287 212 H354" fill="none" stroke="#e3b85f" stroke-width="7" stroke-linecap="round"/>
+                <circle data-unlock="80" cx="352" cy="212" r="17" fill="none" stroke="#dfb55c" stroke-width="4"/>
+                <circle data-unlock="90" cx="352" cy="212" r="6" fill="#dfb55c"/>
+                <g data-unlock="100" fill="#dfb55c"><circle cx="277" cy="83" r="4"/><circle cx="329" cy="116" r="3"/><circle cx="292" cy="340" r="4"/></g>
+              </svg>
+
+              <svg class="build-object" id="svg-hearing" data-theme="hearing" viewBox="0 0 420 420" role="img" aria-label="An interactive hearing path from vibration to cochlea">
+                <defs><linearGradient id="auditoryLine" x1="0" x2="1"><stop stop-color="#b9e2d8"/><stop offset=".52" stop-color="#e4bd72"/><stop offset="1" stop-color="#d795a7"/></linearGradient></defs>
+                <circle data-unlock="0" cx="210" cy="214" r="7" fill="#e4bd72"/>
+                <path data-unlock="10" d="M48 214 C77 188 101 188 128 214 C155 240 181 240 208 214" fill="none" stroke="#a7d9d0" stroke-width="7" stroke-linecap="round"/>
+                <path data-unlock="20" d="M63 169 C105 132 145 137 178 170" fill="none" stroke="#78b8b1" stroke-width="5" stroke-linecap="round"/>
+                <path data-unlock="30" d="M221 214 C255 176 319 187 325 232 C331 273 278 293 251 263 C229 238 247 209 270 214 C291 219 290 243 275 249" fill="none" stroke="#d795a7" stroke-width="10" stroke-linecap="round"/>
+                <path data-unlock="40" d="M208 90 C148 90 111 132 116 190 C120 228 149 244 154 288 C159 330 205 346 230 313 C250 286 231 256 210 270 C192 282 181 263 190 244 C201 222 229 203 232 166 C236 122 223 93 208 90Z" fill="none" stroke="#c4d7ce" stroke-width="7" stroke-linecap="round"/>
+                <path data-unlock="50" d="M163 202 C195 183 232 183 261 205" fill="none" stroke="url(#auditoryLine)" stroke-width="8" stroke-linecap="round"/><circle data-unlock="50" cx="263" cy="206" r="8" fill="#e4bd72"/>
+                <g data-unlock="60" fill="none" stroke="#8cc4bd" stroke-width="3" opacity=".85"><circle cx="92" cy="214" r="74"/><circle cx="92" cy="214" r="105"/></g>
+                <path data-unlock="70" d="M198 111 C174 135 168 166 176 194 M198 111 C218 137 219 161 208 186 M144 162 C159 179 166 195 166 215" fill="none" stroke="#d7e7df" stroke-width="3" stroke-linecap="round"/>
+                <g data-unlock="80" fill="none" stroke="#e2b86c" stroke-width="3"><path d="M265 151 L276 128 M287 162 L307 146 M302 184 L329 179"/><circle cx="210" cy="214" r="22" opacity=".5"/></g>
+                <path data-unlock="90" d="M38 214 C77 171 104 174 136 211 C171 252 195 247 221 214 C254 172 316 180 337 224" fill="none" stroke="url(#auditoryLine)" stroke-width="3" stroke-dasharray="7 9"/>
+                <g data-unlock="100" fill="#e4bd72"><circle cx="57" cy="119" r="4"/><circle cx="327" cy="111" r="4"/><circle cx="350" cy="296" r="3"/><circle cx="104" cy="329" r="3"/></g>
+              </svg>
+
+              <svg class="build-object" id="svg-student_art" data-theme="student_art" viewBox="0 0 420 420" role="img" aria-label="Neutral staged reveal template for future student artwork">
+                <defs><linearGradient id="artPaper" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f2ecdf"/><stop offset="1" stop-color="#ddd8ca"/></linearGradient></defs>
+                <rect data-unlock="0" x="82" y="58" width="256" height="304" rx="12" fill="none" stroke="#d9d2c3" stroke-width="3" stroke-dasharray="8 9"/>
+                <path data-unlock="10" d="M99 298 C135 255 151 247 185 278 L185 344 L99 344Z" fill="#adc5b3"/>
+                <path data-unlock="20" d="M185 344 L185 252 C217 232 242 245 258 278 L258 344Z" fill="#d4b184"/>
+                <path data-unlock="30" d="M258 344 L258 260 C287 237 309 255 321 294 L321 344Z" fill="#9ab6b1"/>
+                <path data-unlock="40" d="M99 210 C127 183 158 185 185 212 L185 278 C151 247 135 255 99 298Z" fill="#d9a19a"/>
+                <path data-unlock="50" d="M185 212 C218 181 245 192 276 222 L258 278 C242 245 217 232 185 252Z" fill="#a6bd8d"/>
+                <path data-unlock="60" d="M276 222 C301 199 320 211 321 244 L321 294 C309 255 287 237 258 260Z" fill="#dbc99c"/>
+                <path data-unlock="70" d="M99 112 C133 84 161 99 185 130 L185 212 C158 185 127 183 99 210Z" fill="#90aaa4"/>
+                <path data-unlock="80" d="M185 130 C216 99 251 106 276 148 L276 222 C245 192 218 181 185 212Z" fill="#c8968e"/>
+                <path data-unlock="90" d="M276 148 C303 133 321 151 321 183 L321 244 C320 211 301 199 276 222Z" fill="#bac796"/>
+                <g data-unlock="100" fill="none" stroke="#f7f2e8" stroke-width="3" opacity=".8"><path d="M115 315 L171 266 M198 327 L245 260 M279 326 L310 278 M115 195 L173 142 M201 200 L258 144 M287 214 L314 175"/></g>
+              </svg>
+              <div class="hover-note" id="hover-note">Move or touch to gently respond</div>
+              <div class="causal-badge" id="causal-badge">+$5 · added a leaf</div>
+            </div>
+            <div class="growth-caption" id="growth-caption"><span>8%</span><strong>Next: first leaf at 10%</strong></div>
+            <div class="artist-credit" id="artist-credit"><strong>Student artwork coming soon.</strong><span>Artist details coming soon · neutral reveal template</span></div>
+          </div>
+
+          <div class="donation-panel">
+            <div class="progress-kicker"><span>TODAY’S BUILD</span><strong class="progress-percent" id="progress-percent">8%</strong></div>
+            <div class="progress-bar" id="progress-bar" role="progressbar" aria-label="Simulated daily build progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="8"><div class="progress-fill" id="progress-fill"></div></div>
+            <div class="progress-meta"><span id="support-copy">$4 simulated support</span><span id="goal-copy">$50 demo goal</span></div>
+            <div class="progress-status" id="progress-status">We’re getting started.</div>
+            <div class="amount-label">Add a piece.</div>
+            <div class="amount-grid" aria-label="Demo donation amounts">
+              <button class="amount-button" data-amount="1">$1</button><button class="amount-button" data-amount="5">$5</button><button class="amount-button" data-amount="10">$10</button><button class="amount-button" data-amount="20">$20</button><button class="amount-button" data-amount="50">$50</button><button class="amount-button custom" id="custom-toggle">Custom</button>
+            </div>
+            <div class="custom-row" id="custom-row"><div class="money-input"><span>$</span><input id="custom-amount" type="number" min="0.5" max="1000" step="0.5" inputmode="decimal" value="3.50" aria-label="Custom demo amount" /></div><button class="mini-button" id="custom-go">Try it</button></div>
+            <div class="reset-row"><button id="reset-today">↺ Reset today</button><button id="random-build">✦ Random build</button><button id="switch-build">⇄ Switch today’s build</button></div>
+            <p class="simulation-note demo-only">Simulation resets when you refresh or reset the demo.<br/>No payment or real donor information is collected.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="where-support">
+        <div class="section-header"><div class="eyebrow">Where support could go</div><h2>Open a possibility.</h2><p class="section-sub">Tap a card to explore example categories—kept intentionally broad for team discussion.</p></div>
+        <div class="allocation-grid">
+          <article class="allocation-card"><button class="allocation-toggle" aria-expanded="false"><span class="allocation-icon">01</span><span class="allocation-title">Workshops</span><span class="allocation-plus">+</span></button><div class="allocation-details">Workshop materials<br/>Hands-on activity supplies<br/>Session preparation</div></article>
+          <article class="allocation-card"><button class="allocation-toggle" aria-expanded="false"><span class="allocation-icon">02</span><span class="allocation-title">Education</span><span class="allocation-plus">+</span></button><div class="allocation-details">Printing<br/>Educational resources<br/>Learning activity materials</div></article>
+          <article class="allocation-card"><button class="allocation-toggle" aria-expanded="false"><span class="allocation-icon">03</span><span class="allocation-title">Community</span><span class="allocation-plus">+</span></button><div class="allocation-details">Community event support<br/>Outreach materials<br/>Collaborative activities</div></article>
+        </div>
+        <div class="approval-note demo-only">Example categories for discussion. Final fund allocation requires MedFuse approval.</div>
+      </section>
+
+      <section class="section" id="impact-playground">
+        <div class="impact-card">
+          <div><div class="eyebrow">Impact Playground</div><h2>What could this support?</h2><p class="section-sub">Explore contribution levels without pretending they map to exact costs.</p><div class="slider-wrap"><input id="impact-slider" type="range" min="1" max="100" value="24" aria-label="Explore a simulated contribution level"/><div class="slider-values"><span>$1</span><span>$50</span><span>$100</span></div></div></div>
+          <div class="impact-result"><div class="impact-amount" id="impact-amount">$24</div><div class="impact-level" id="impact-level">Community boost</div><p class="impact-copy" id="impact-copy">A donation at this level could contribute toward workshop materials, outreach, or educational activities.</p></div>
+        </div>
+      </section>
+
+      <section class="section" id="supporter-wall">
+        <div class="wall-card"><div><div class="wall-title">WHO BUILT THIS?<strong>Pieces added in this browser session.</strong></div><p class="wall-caption">Demo participants only — not real donors. Entries stay local and may disappear on refresh.</p></div><div class="supporter-list" id="supporter-list"><div class="wall-empty">Complete a demo contribution to add a piece here.</div></div></div>
+      </section>
+
+      <section class="section artist-section hidden-by-control" id="artist-section">
+        <div class="artist-exhibit"><div><div class="eyebrow">Student Art Build</div><h2>Artwork and artist details coming soon.</h2><p class="section-sub">This neutral template demonstrates configurable vector layers or organic image regions without inventing an artist or finished piece.</p><div class="artist-actions"><button class="soft-button" id="copy-artist-story">Copy artist story</button><button class="soft-button" id="copy-art-project">Copy project link</button></div></div><details><summary>Behind the Artwork</summary><p>Artist note and interview responses will appear here after a real student collaborator supplies and approves them.</p><div class="merch-pills"><span>Pin</span><span>Postcard</span><span>Sticker</span><span>Tote</span></div><small>Proposed formats · concept only</small></details></div>
+      </section>
+
+      <section class="section" id="hearing-teaser">
+        <div class="teaser"><div class="section-header"><div class="eyebrow">Next topic</div><h2>The Science of Sound</h2><p class="section-sub">How does a vibration become something we hear?</p><button class="soft-button" id="try-hearing" style="margin-top:18px">Try the hearing build →</button></div><div class="teaser-visual" aria-hidden="true"><svg class="teaser-hearing-svg" viewBox="0 0 360 240"><defs><linearGradient id="teaserEar" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#d49dad"/><stop offset="1" stop-color="#925c84"/></linearGradient></defs><g fill="none" stroke="#5d8fa6" stroke-width="5" stroke-linecap="round"><path d="M25 94 Q54 120 25 146"/><path d="M43 76 Q89 120 43 164"/></g><path d="M147 40 C96 37 76 83 87 126 C96 153 120 158 124 192 C128 218 161 219 171 195 C178 176 164 164 154 178 C146 190 132 180 137 162 C142 145 172 134 178 101 C186 65 171 43 147 40Z" fill="url(#teaserEar)" stroke="#734b68" stroke-width="4"/><path d="M137 120 C177 113 206 119 231 131" fill="none" stroke="#f4d5c0" stroke-width="10" stroke-linecap="round"/><g fill="#e7c274" stroke="#735752" stroke-width="2"><circle cx="235" cy="132" r="9"/><circle cx="252" cy="122" r="8"/><circle cx="268" cy="134" r="7"/></g><path d="M284 116 C316 97 340 121 332 149 C325 172 296 181 279 163 C263 148 270 123 289 122 C304 121 311 136 304 147 C298 156 286 153 284 143" fill="none" stroke="#8a557b" stroke-width="10" stroke-linecap="round"/><path class="travel-path" d="M48 120 C107 120 174 104 231 131 C253 142 271 131 285 125" fill="none" stroke="#e4b85e" stroke-width="5" stroke-linecap="round"/></svg></div></div>
+      </section>
+
+      <section class="section why" id="why-medfuse"><div class="eyebrow">Why MedFuse</div><p class="why-quote">Integrative Medicine,<br/><span>Inspired by Science,</span><br/>Guided by Compassion.</p></section>
+    </main>
+
+    <footer class="footer demo-only"><strong>INTERACTIVE CONCEPT DEMO</strong>No real payments are collected. All amounts, supporters, progress, impact levels, and allocation examples are simulations for discussion. No authentication, database, payment verification, or donor data collection is used.</footer>
+    <button class="presentation-badge" id="exit-presentation">Interactive Concept Demo · Exit presentation</button>
+    <div class="auto-hud" id="auto-hud"><span id="auto-step">Auto demo</span><button id="stop-demo">Stop Demo</button></div>
+  </div>
+
+  <div class="modal-backdrop" id="checkout-backdrop" aria-hidden="true">
+    <div class="checkout-sheet" role="dialog" aria-modal="true" aria-labelledby="checkout-title">
+      <div class="sheet-handle"></div><div class="sheet-top"><div><div class="sheet-kicker">Support today’s build</div><h2 class="sheet-title" id="checkout-title">Demo payment — <span id="checkout-title-amount">$10</span></h2></div><button class="close-button" id="checkout-close" aria-label="Close demo checkout">×</button></div>
+      <div class="checkout-amount"><span>Amount</span><strong id="checkout-amount">$10</strong></div>
+      <label class="field-label" for="display-name">Display name <span style="font-weight:500">(optional)</span></label><input class="text-input" id="display-name" maxlength="24" autocomplete="off" placeholder="Tiffany, Alex, Anonymous…" />
+      <label class="check-row"><input type="checkbox" id="show-name" checked/><span>Show my name under “Who built this?”</span></label>
+      <button class="primary-button" id="complete-donation">Complete Demo Donation</button><p class="sheet-note demo-only">Demo only — no card information is collected.</p>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="thank-backdrop" aria-hidden="true">
+    <div class="thank-card" role="dialog" aria-modal="true" aria-labelledby="thank-title"><div class="thank-icon" id="thank-icon">🌿</div><h3 id="thank-title">You moved it forward.</h3><p id="thank-copy">Every bit moves it forward.</p><div class="thank-actions"><button class="soft-button" id="try-another">Try another amount</button><button class="soft-button" id="share-button">Share demo</button><button class="soft-button wide" id="challenge-button">Copy challenge link</button></div><button class="close-button" id="thank-close" aria-label="Close thank you" style="position:absolute;right:15px;top:15px">×</button></div>
+  </div>
+
+  <div class="controls-backdrop demo-only" id="controls-backdrop" aria-hidden="true">
+    <aside class="controls-drawer" role="dialog" aria-modal="true" aria-labelledby="controls-heading">
+      <div class="controls-title"><div><strong id="controls-heading">Demo controls</strong><small>Concept playground — not an admin panel</small></div><button class="close-button" id="controls-close" aria-label="Close demo controls">×</button></div>
+      <div class="control-group"><label class="control-label" for="control-theme">Theme</label><select class="control-select" id="control-theme"><option value="mugwort">Mugwort</option><option value="sachet">Herbal Sachet</option><option value="dragon">Dragon</option><option value="sound">Sound</option><option value="hearing">Hearing</option><option value="student_art">Student Art</option></select></div>
+      <div class="control-group"><label class="control-label" for="control-goal">Daily goal <output id="goal-output">$50</output></label><input class="control-input" id="control-goal" type="number" min="5" max="5000" step="5" value="50"/></div>
+      <div class="control-group"><label class="control-label" for="control-progress">Current progress <output id="progress-output">68%</output></label><input id="control-progress" type="range" min="0" max="140" value="68"/></div>
+      <div class="control-group"><label class="control-label" for="control-amount">Donation amount <output id="amount-output">$20</output></label><input class="control-input" id="control-amount" type="number" min="0.5" max="1000" step="0.5" value="20"/><button class="mini-button" id="preview-control-amount" style="width:100%;margin-top:8px">Open demo checkout</button></div>
+      <div class="control-group"><label class="control-label" for="control-speed">Animation speed</label><select class="control-select" id="control-speed"><option value="0.65">Slow</option><option value="1" selected>Normal</option><option value="1.45">Fast</option></select></div>
+      <div class="control-group"><label class="control-label" for="control-intensity">Celebration intensity <output id="intensity-output">100%</output></label><input id="control-intensity" type="range" min="20" max="150" value="100"/></div>
+      <div class="control-group"><div class="toggle-row"><span>Show supporter wall</span><label class="switch"><input type="checkbox" id="toggle-wall" checked/><span class="switch-track"></span></label></div><div class="toggle-row"><span>Show “where support could go”</span><label class="switch"><input type="checkbox" id="toggle-allocation" checked/><span class="switch-track"></span></label></div><div class="toggle-row"><span>Show hearing teaser</span><label class="switch"><input type="checkbox" id="toggle-hearing" checked/><span class="switch-track"></span></label></div><div class="toggle-row"><span>Reduced motion</span><label class="switch"><input type="checkbox" id="toggle-motion"/><span class="switch-track"></span></label></div></div>
+      <div class="control-group"><div class="toggle-row"><span>Presentation mode</span><label class="switch"><input type="checkbox" id="toggle-presentation"/><span class="switch-track"></span></label></div></div>
+      <div class="control-group"><button class="danger-button" id="reset-demo">Reset demo</button></div>
+    </aside>
+  </div>
+
+  <div class="celebration-wash" id="celebration-wash"></div><div class="particle-layer" id="particle-layer" aria-hidden="true"></div><div class="effect-ring" id="effect-ring"></div><div class="toast" id="toast" role="status"></div>
+
+  <script>
+    // JavaScript is intentionally dependency-free. All values and supporter names
+    // stay inside this page and are never sent to a server.
+    const INITIAL_THEME = typeof __INITIAL_THEME__ === "undefined" ? "mugwort" : __INITIAL_THEME__;
+    const MAX_AMOUNT = 1000;
+    const MAX_PARTICLES = 60;
+    const THEMES = ["mugwort", "sachet", "dragon", "sound", "hearing", "student_art"];
+    const CONFIG = {
+      mugwort: { title: "Mugwort Leaf / 艾叶", name: "Mugwort Leaf", icon: "•", color: "#6fa16b" },
+      sachet: { title: "Herbal Sachet / 香囊", name: "Herbal Sachet", icon: "◆", color: "#d06c4d" },
+      dragon: { title: "MedFuse Dragon / 龙", name: "Dragon", icon: "⌁", color: "#d05d47" },
+      sound: { title: "Sound Pulse / 声波", name: "Sound Pulse", icon: "∿", color: "#5d8fa6" },
+      hearing: { title: "Hearing Path / 听觉", name: "Sound-to-Hearing Sculpture", icon: "◉", color: "#a5688f" },
+      student_art: { title: "Student Artwork", name: "Student artwork coming soon", icon: "◇", color: "#c8968e" }
+    };
+    const STUDENT_ART_BUILD = {
+      slug: "student_art_placeholder", type: "student_art", title: "Student artwork coming soon",
+      artist_name: "", artist_school: "", artist_note: "", art_theme: "",
+      asset_path: "", asset_type: "svg",
+      vector_mode: { reveal_mode: "layers", reveal_steps: [10,20,30,40,50,60,70,80,90,100] },
+      flat_image_mode: { asset_type: "png|jpg", reveal_mode: "organic_regions", mask_regions: [] },
+      merch_options: ["pin", "postcard", "sticker", "tote"]
+    };
+    const DEMO_AMOUNT_EFFECTS = { 1: "micro", 5: "small", 10: "medium", 20: "large", 50: "major" };
+    const MICRO_DETAIL_NAMES = { mugwort: "a tiny leaf bud", sachet: "one herb piece", dragon: "a scale line", sound: "a pulse point", hearing: "a signal point", student_art: "a reveal mark" };
+    const $ = (selector, root = document) => root.querySelector(selector);
+    const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+    const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+    const money = value => `$${Number(value).toLocaleString(undefined, {minimumFractionDigits: Number(value) % 1 ? 2 : 0, maximumFractionDigits: 2})}`;
+    const baselineBuilds = () => Object.fromEntries(THEMES.map(theme => [theme, {support: 4, goal: 50}]));
+    const initialSettings = () => ({ speed: 1, intensity: 1, wall: true, allocation: true, hearing: true, reduced: false });
+    const state = { theme: THEMES.includes(INITIAL_THEME) ? INITIAL_THEME : "mugwort", builds: baselineBuilds(), wall: [], selectedAmount: 10, settings: initialSettings(), muted: true, presentation: false, auto: false };
+    const lastProgress = Object.fromEntries(THEMES.map(theme => [theme, -1]));
+    let autoTimers = [];
+    let toastTimer = null;
+    let audioContext = null;
+    sessionStorage.removeItem("medfuseDemoState");
+
+    function progressFor(theme = state.theme, supportOverride = null) {
+      const build = state.builds[theme];
+      return ((supportOverride ?? build.support) / build.goal) * 100;
+    }
+    function statusFor(progress) {
+      if (progress >= 100) return "Today’s build is complete.";
+      if (progress >= 95) return "One final push.";
+      if (progress >= 75) return "Almost complete.";
+      if (progress >= 50) return "More than halfway there.";
+      if (progress >= 25) return "It’s taking shape.";
+      return "We’re getting started.";
+    }
+    const MILESTONES = {
+      mugwort: [[10,"first leaf"],[20,"side branch"],[30,"second leaf"],[40,"right branch"],[50,"leaf cluster"],[60,"upper leaves"],[70,"leaf veins"],[80,"texture"],[90,"stem glow"],[100,"golden particles"]],
+      sachet: [[10,"pouch fullness"],[20,"first herb"],[30,"second ingredient"],[40,"third ingredient"],[50,"woven pattern"],[60,"first cord"],[70,"second cord"],[80,"scent waves"],[90,"final scent line"],[100,"golden finish"]],
+      dragon: [[10,"first horn"],[20,"second horn"],[30,"head form"],[40,"first eye"],[50,"second eye"],[60,"scales"],[70,"left whiskers"],[80,"right whiskers"],[90,"mouth and gold pattern"],[100,"dragon glow"]],
+      sound: [[10,"first wave"],[20,"second wave"],[30,"wide pulse"],[40,"outer pulse"],[50,"signal path"],[60,"extended signal"],[70,"traveling signal"],[80,"receiver ring"],[90,"receiver core"],[100,"sound sparkles"]],
+      hearing: [[10,"first waveform"],[20,"second curve"],[30,"cochlea spiral"],[40,"auditory shell"],[50,"inner pathway"],[60,"wave rings"],[70,"line detail"],[80,"signal points"],[90,"full signal path"],[100,"activation glow"]],
+      student_art: [[10,"lower-left region"],[20,"lower-center region"],[30,"lower-right region"],[40,"middle-left region"],[50,"center region"],[60,"middle-right region"],[70,"upper-left region"],[80,"upper-center region"],[90,"upper-right region"],[100,"finishing detail"]]
+    };
+    function nextMilestone(theme, progress) { return MILESTONES[theme].find(([at]) => progress < at) || [100, "complete build"]; }
+    function saveLocalSnapshot() {
+      sessionStorage.setItem("medfuseDemoState", JSON.stringify({ theme: state.theme, wall: state.wall.length, simulated: true }));
+    }
+    function render(supportOverride = null, animateUnlocks = false) {
+      const build = state.builds[state.theme];
+      const progress = progressFor(state.theme, supportOverride);
+      const capped = clamp(progress, 0, 100);
+      document.body.dataset.theme = state.theme;
+      $("#today-title").textContent = CONFIG[state.theme].title;
+      $("#object-name").textContent = CONFIG[state.theme].name;
+      $$(".theme-pill").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.theme === state.theme)));
+      $$(".build-object").forEach(svg => svg.classList.toggle("active", svg.dataset.theme === state.theme));
+      $("#progress-percent").textContent = `${Math.round(capped)}%`;
+      $("#progress-fill").style.width = `${capped}%`;
+      $("#progress-bar").setAttribute("aria-valuenow", String(Math.round(capped)));
+      $("#support-copy").textContent = `${money(supportOverride ?? build.support)} simulated support`;
+      $("#goal-copy").textContent = `${money(build.goal)} demo goal`;
+      $("#progress-status").textContent = statusFor(progress);
+      const [nextAt, nextPart] = nextMilestone(state.theme, progress);
+      $("#growth-caption").innerHTML = `<span>${Math.round(capped)}%</span><strong>${progress >= 100 ? "Build complete — it keeps glowing" : `Next: ${nextPart} at ${nextAt}%`}</strong>`;
+      const activeSvg = $(`#svg-${state.theme}`);
+      $$('[data-unlock]', activeSvg).forEach(part => {
+        const threshold = Number(part.dataset.unlock);
+        const reveal = threshold === 0 ? clamp(progress / 15, 0.16, 1) : clamp((progress - threshold + 8) / 8, 0, 1);
+        part.style.setProperty("--reveal", reveal.toFixed(3));
+        part.classList.toggle("up-next", progress < threshold && threshold === nextAt);
+        if (animateUnlocks && lastProgress[state.theme] < threshold && progress >= threshold) {
+          part.classList.remove("just-unlocked");
+          void part.getBoundingClientRect();
+          part.classList.add("just-unlocked");
+          setTimeout(() => part.classList.remove("just-unlocked"), 900);
+        }
+      });
+      activeSvg.classList.toggle("breathing", progress >= 95);
+      $("#control-theme").value = state.theme;
+      $("#control-goal").value = String(build.goal);
+      $("#goal-output").textContent = money(build.goal);
+      $("#control-progress").value = String(clamp(Math.round(progress), 0, 140));
+      $("#progress-output").textContent = `${Math.round(progress)}%`;
+      $("#supporter-wall").classList.toggle("hidden-by-control", !state.settings.wall);
+      $("#where-support").classList.toggle("hidden-by-control", !state.settings.allocation);
+      $("#hearing-teaser").classList.toggle("hidden-by-control", !state.settings.hearing);
+      $("#artist-section").classList.toggle("hidden-by-control", state.theme !== "student_art");
+      $("#site").classList.toggle("reduced-motion", state.settings.reduced);
+      document.documentElement.style.setProperty("--speed", String(state.settings.speed));
+      renderWall();
+      lastProgress[state.theme] = Math.max(lastProgress[state.theme], progress);
+      saveLocalSnapshot();
+    }
+    function renderWall() {
+      const list = $("#supporter-list");
+      list.replaceChildren();
+      if (!state.wall.length) {
+        const empty = document.createElement("div"); empty.className = "wall-empty"; empty.textContent = "Complete a demo contribution to add a piece here."; list.appendChild(empty); return;
+      }
+      state.wall.slice().reverse().forEach(entry => {
+        const chip = document.createElement("div"); chip.className = "supporter-chip";
+        chip.append(document.createTextNode(`${entry.name} · ${entry.action || "added a piece"} · `));
+        const value = document.createElement("em"); value.textContent = `+${money(entry.amount)}`; chip.appendChild(value); list.appendChild(chip);
+      });
+    }
+    function addPermanentMicroDetail(theme) {
+      const svg = $(`#svg-${theme}`); const index = $$(".session-detail", svg).length; const ns = "http://www.w3.org/2000/svg";
+      const group = document.createElementNS(ns, "g"); group.setAttribute("class", "session-detail just-unlocked");
+      const positions = [[150,312],[272,278],[178,232],[253,186],[129,205],[292,154],[206,126],[106,266]]; const [x,y] = positions[index % positions.length];
+      if (theme === "mugwort") { const leaf = document.createElementNS(ns,"path"); leaf.setAttribute("d",`M${x} ${y} Q${x-15} ${y-13} ${x-25} ${y-5} Q${x-12} ${y+9} ${x} ${y}Z`); leaf.setAttribute("fill","#9fd08f"); leaf.setAttribute("stroke","#d9ebcf"); leaf.setAttribute("stroke-width","2"); group.appendChild(leaf); }
+      else if (theme === "dragon") { const scale=document.createElementNS(ns,"path");scale.setAttribute("d",`M${x-10} ${y} Q${x} ${y-14} ${x+10} ${y} Q${x} ${y+12} ${x-10} ${y}Z`);scale.setAttribute("fill","none");scale.setAttribute("stroke","#efc272");scale.setAttribute("stroke-width","3");group.appendChild(scale); }
+      else if (theme === "sound" || theme === "hearing") { const dot=document.createElementNS(ns,"circle");dot.setAttribute("cx",x);dot.setAttribute("cy",y);dot.setAttribute("r",theme === "hearing" ? "5" : "4");dot.setAttribute("fill","#e4bd72");group.appendChild(dot); }
+      else if (theme === "sachet") { const herb=document.createElementNS(ns,"path");herb.setAttribute("d",`M${x} ${y} C${x-13} ${y-12} ${x-20} ${y+3} ${x} ${y+10} C${x+18} ${y+3} ${x+12} ${y-11} ${x} ${y}Z`);herb.setAttribute("fill","#86aa73");group.appendChild(herb); }
+      else { const mark=document.createElementNS(ns,"path");mark.setAttribute("d",`M${x-12} ${y+8} Q${x} ${y-12} ${x+14} ${y+3}`);mark.setAttribute("fill","none");mark.setAttribute("stroke","#f5eee1");mark.setAttribute("stroke-width","4");mark.setAttribute("stroke-linecap","round");group.appendChild(mark); }
+      svg.appendChild(group); return MICRO_DETAIL_NAMES[theme];
+    }
+    function switchTheme(theme, scroll = false) {
+      if (!THEMES.includes(theme)) return;
+      state.theme = theme;
+      render();
+      if (scroll) $("#daily-build").scrollIntoView({behavior: state.settings.reduced ? "auto" : "smooth", block: "start"});
+    }
+    function randomTheme() {
+      const choices = THEMES.filter(theme => theme !== state.theme);
+      switchTheme(choices[Math.floor(Math.random() * choices.length)]);
+      microToast(`${CONFIG[state.theme].icon} Switched to ${CONFIG[state.theme].name}`);
+    }
+    function openCheckout(amount) {
+      const safe = clamp(Number(amount) || 1, .5, MAX_AMOUNT);
+      state.selectedAmount = Math.round(safe * 100) / 100;
+      $("#checkout-title-amount").textContent = money(state.selectedAmount);
+      $("#checkout-amount").textContent = money(state.selectedAmount);
+      $("#checkout-backdrop").classList.add("open");
+      $("#checkout-backdrop").setAttribute("aria-hidden", "false");
+      setTimeout(() => $("#display-name").focus(), 360);
+    }
+    function closeCheckout() { $("#checkout-backdrop").classList.remove("open"); $("#checkout-backdrop").setAttribute("aria-hidden", "true"); }
+    function closeThank() { $("#thank-backdrop").classList.remove("open"); $("#thank-backdrop").setAttribute("aria-hidden", "true"); }
+    function openThank(amount) {
+      const config = CONFIG[state.theme];
+      $("#thank-icon").textContent = config.icon;
+      $("#thank-title").textContent = amount >= 50 ? "Major boost unlocked." : "You moved it forward.";
+      $("#thank-copy").textContent = state.theme === "student_art" ? "You revealed another configured region. Artist details are coming soon." : amount <= 1 ? "Every bit moves it forward." : amount >= 50 ? "You gave today’s build a major boost." : amount >= 20 ? "That changed the shape of today’s build." : "Your simulated support became part of the build.";
+      $("#share-button").textContent = state.theme === "student_art" ? "Behind the artwork" : "Share demo";
+      $("#thank-backdrop").classList.add("open");
+      $("#thank-backdrop").setAttribute("aria-hidden", "false");
+    }
+    function animationPower(amount) { return clamp(Math.log1p(clamp(amount, .5, MAX_AMOUNT)) / Math.log1p(100), .08, 1); }
+    function tierFor(amount) { if (DEMO_AMOUNT_EFFECTS[amount]) return DEMO_AMOUNT_EFFECTS[amount] === "major" ? "hero" : DEMO_AMOUNT_EFFECTS[amount]; if (amount <= 1) return "micro"; if (amount < 7) return "small"; if (amount < 15) return "medium"; if (amount < 35) return "large"; return "hero"; }
+    function donationEffect(amount, oldProgress, newProgress) {
+      const power = animationPower(amount);
+      const tier = tierFor(amount);
+      const active = $(`#svg-${state.theme}`);
+      active.classList.remove("boosting", "hero-boost"); void active.getBoundingClientRect();
+      active.classList.add(tier === "hero" ? "hero-boost" : "boosting");
+      setTimeout(() => active.classList.remove("boosting", "hero-boost"), 1500 / state.settings.speed);
+      $("#progress-bar").classList.add("pulsing"); setTimeout(() => $("#progress-bar").classList.remove("pulsing"), 900);
+      const ring = $("#effect-ring"); const canvasRect = $("#object-canvas").getBoundingClientRect();
+      ring.style.left = `${canvasRect.left + canvasRect.width * .5}px`; ring.style.top = `${canvasRect.top + canvasRect.height * .52}px`; ring.style.borderColor = CONFIG[state.theme].color;
+      ring.classList.remove("active"); void ring.getBoundingClientRect(); ring.classList.add("active");
+      if (tier === "hero") { const wash = $("#celebration-wash"); wash.classList.remove("active"); void wash.getBoundingClientRect(); wash.classList.add("active"); }
+      const base = tier === "micro" ? 0 : tier === "small" ? 5 : tier === "medium" ? 12 : tier === "large" ? 20 : 34;
+      createParticles(Math.min(MAX_PARTICLES, Math.round(base * state.settings.intensity * (.65 + power * .55))), power, tier);
+      if (!state.muted) playTone(tier === "hero" ? "major" : tier === "micro" ? "pulse" : "soft");
+      if (newProgress >= 100 && oldProgress < 100) createParticles(Math.min(MAX_PARTICLES, Math.round(48 * state.settings.intensity)), 1, "hero");
+    }
+    function createParticles(count, power, tier) {
+      const layer = $("#particle-layer");
+      if (state.settings.reduced) count = Math.min(count, 4);
+      const colors = [CONFIG[state.theme].color, "#e2b75f", "#d8ead0", tier === "hero" ? "#ffffff" : "#8db486"];
+      const rect = $("#object-canvas").getBoundingClientRect();
+      for (let i = 0; i < count; i++) {
+        const p = document.createElement("i"); p.className = "particle";
+        p.style.setProperty("--x", `${rect.left + rect.width * (.27 + Math.random() * .46)}px`);
+        p.style.setProperty("--y", `${rect.top + rect.height * (.36 + Math.random() * .35)}px`);
+        p.style.setProperty("--size", `${3 + Math.random() * (5 + power * 6)}px`);
+        p.style.setProperty("--color", colors[i % colors.length]); p.style.setProperty("--duration", `${.7 + Math.random() * (.7 + power)}s`);
+        p.style.setProperty("--delay", `${Math.random() * .22}s`); p.style.setProperty("--drift", `${-70 + Math.random() * 140}px`);
+        p.style.setProperty("--rise", `${50 + Math.random() * (70 + power * 110)}px`); p.style.setProperty("--spin", `${-180 + Math.random() * 360}deg`);
+        if (i % 4 === 0) p.style.setProperty("--round", "2px"); layer.appendChild(p); setTimeout(() => p.remove(), 2500);
+      }
+    }
+    function animateProgress(fromSupport, toSupport, oldProgress, newProgress, amount, auto = false) {
+      const duration = state.settings.reduced ? 40 : clamp((620 + animationPower(amount) * 520) / state.settings.speed, 350, 1300);
+      const start = performance.now();
+      function frame(now) {
+        const t = clamp((now - start) / duration, 0, 1); const eased = 1 - Math.pow(1 - t, 3);
+        render(fromSupport + (toSupport - fromSupport) * eased, true);
+        if (t < 1) requestAnimationFrame(frame); else {
+          state.builds[state.theme].support = toSupport; render();
+          setTimeout(() => { if (!auto && !state.auto) openThank(amount); }, state.settings.reduced ? 20 : 330 / state.settings.speed);
+        }
+      }
+      requestAnimationFrame(frame);
+    }
+    function completeDonation(amount, {auto = false, name = null, showName = false} = {}) {
+      amount = clamp(Number(amount) || 1, .5, MAX_AMOUNT);
+      const build = state.builds[state.theme]; const from = build.support; const to = Math.round((from + amount) * 100) / 100;
+      const oldProgress = progressFor(); const newProgress = (to / build.goal) * 100;
+      const crossed = MILESTONES[state.theme].filter(([at]) => oldProgress < at && newProgress >= at);
+      const added = crossed.length ? crossed[crossed.length - 1][1] : oldProgress < 100 ? addPermanentMicroDetail(state.theme) : "a finishing glow";
+      const badge = $("#causal-badge"); badge.textContent = `+${money(amount)} · ${state.theme === "student_art" ? "revealed " : "added "}${added}`; badge.classList.remove("show"); void badge.getBoundingClientRect(); badge.classList.add("show");
+      if (showName) state.wall.push({name: (name || "Anonymous").trim().slice(0,24) || "Anonymous", amount, theme: state.theme, action: `added ${added}`});
+      closeCheckout(); closeThank(); donationEffect(amount, oldProgress, newProgress); animateProgress(from, to, oldProgress, newProgress, amount, auto);
+    }
+    function microToast(message) {
+      const toast = $("#toast"); clearTimeout(toastTimer); toast.classList.remove("show"); toast.textContent = message; void toast.getBoundingClientRect(); toast.classList.add("show"); toastTimer = setTimeout(() => toast.classList.remove("show"), 2400);
+    }
+    async function copyChallenge() {
+      const message = `I just moved today’s MedFuse build forward ${CONFIG[state.theme].icon}\nWant to try the demo and help finish it?`;
+      let url;
+      try { url = new URL(document.referrer || window.location.href); } catch { url = new URL(window.location.href); }
+      url.searchParams.set("theme", state.theme); const text = `${message}\n${url.toString()}`;
+      try { await navigator.clipboard.writeText(text); microToast("Challenge link copied ✦"); }
+      catch { const area = document.createElement("textarea"); area.value = text; area.style.position = "fixed"; area.style.opacity = "0"; document.body.appendChild(area); area.select(); document.execCommand("copy"); area.remove(); microToast("Challenge link copied ✦"); }
+    }
+    function openControls() { $("#controls-backdrop").classList.add("open"); $("#controls-backdrop").setAttribute("aria-hidden", "false"); }
+    function closeControls() { $("#controls-backdrop").classList.remove("open"); $("#controls-backdrop").setAttribute("aria-hidden", "true"); }
+    function togglePresentation(force = null) {
+      state.presentation = force === null ? !state.presentation : force;
+      $("#site").classList.toggle("presentation", state.presentation); $("#toggle-presentation").checked = state.presentation; if (state.presentation) closeControls();
+    }
+    function updateImpact() {
+      const amount = Number($("#impact-slider").value); $("#impact-amount").textContent = money(amount);
+      $("#impact-level").textContent = amount < 15 ? "Small contribution" : amount < 60 ? "Community boost" : "Major contribution";
+    }
+    function stopAutoDemo(message = true) {
+      autoTimers.forEach(clearTimeout); autoTimers = []; state.auto = false; $("#auto-hud").classList.remove("show"); if (message) microToast("Auto demo stopped");
+    }
+    function runAutoDemo() {
+      stopAutoDemo(false); state.auto = true; $("#auto-hud").classList.add("show"); closeThank(); closeCheckout();
+      const steps = [
+        {at: 300, label: "1/4 · A tiny $1 pulse", theme: "mugwort", amount: 1},
+        {at: 3900, label: "2/4 · More leaves with $5", theme: "mugwort", amount: 5},
+        {at: 7600, label: "3/4 · Sachet transformation · $20", theme: "sachet", amount: 20},
+        {at: 11300, label: "4/4 · Sound celebration · $50", theme: "sound", amount: 50}
+      ];
+      steps.forEach(step => autoTimers.push(setTimeout(() => { if (!state.auto) return; $("#auto-step").textContent = step.label; switchTheme(step.theme); completeDonation(step.amount, {auto: true}); }, step.at)));
+      autoTimers.push(setTimeout(() => { if (!state.auto) return; stopAutoDemo(false); $("#auto-step").textContent = "Auto demo complete"; microToast("Auto demo complete ✦"); }, 15800));
+    }
+    function playTone(kind = "soft") {
+      if (state.muted) { microToast("Sound is muted — tap the mute control first"); return; }
+      try {
+        audioContext ||= new (window.AudioContext || window.webkitAudioContext)(); const now = audioContext.currentTime;
+        const notes = kind === "major" ? [220,330,440] : kind === "pulse" ? [190] : [240,320];
+        notes.forEach((freq, index) => { const osc = audioContext.createOscillator(); const gain = audioContext.createGain(); osc.type = "sine"; osc.frequency.value = freq; gain.gain.setValueAtTime(.0001, now + index * .06); gain.gain.exponentialRampToValueAtTime(.035, now + index * .06 + .018); gain.gain.exponentialRampToValueAtTime(.0001, now + index * .06 + .24); osc.connect(gain).connect(audioContext.destination); osc.start(now + index * .06); osc.stop(now + index * .06 + .26); });
+      } catch { microToast("Audio isn’t available in this browser"); }
+    }
+    function resetDemo() {
+      stopAutoDemo(false); state.builds = baselineBuilds(); state.wall = []; state.settings = initialSettings(); state.theme = INITIAL_THEME; state.presentation = false; $$(".session-detail").forEach(detail => detail.remove()); THEMES.forEach(theme => lastProgress[theme] = -1);
+      $("#control-speed").value = "1"; $("#control-intensity").value = "100"; $("#intensity-output").textContent = "100%"; $("#toggle-wall").checked = $("#toggle-allocation").checked = $("#toggle-hearing").checked = true; $("#toggle-motion").checked = false; $("#site").classList.remove("presentation"); closeControls(); closeThank(); closeCheckout(); render(); microToast("Demo reset to the opening state");
+    }
+
+    $$(".theme-pill").forEach(button => button.addEventListener("click", () => switchTheme(button.dataset.theme)));
+    $$(".amount-button[data-amount]").forEach(button => {
+      button.addEventListener("pointerdown", () => button.classList.add("pressed"));
+      button.addEventListener("pointerup", () => setTimeout(() => button.classList.remove("pressed"), 120));
+      button.addEventListener("click", () => openCheckout(Number(button.dataset.amount)));
+    });
+    $("#custom-toggle").addEventListener("click", () => { $("#custom-row").classList.add("open"); $("#custom-amount").focus(); });
+    $("#custom-go").addEventListener("click", () => openCheckout($("#custom-amount").value));
+    $("#custom-amount").addEventListener("keydown", event => { if (event.key === "Enter") openCheckout(event.currentTarget.value); });
+    $("#complete-donation").addEventListener("click", () => completeDonation(state.selectedAmount, {name: $("#display-name").value, showName: $("#show-name").checked}));
+    $("#checkout-close").addEventListener("click", closeCheckout); $("#checkout-backdrop").addEventListener("click", event => { if (event.target === event.currentTarget) closeCheckout(); });
+    $("#thank-close").addEventListener("click", closeThank); $("#thank-backdrop").addEventListener("click", event => { if (event.target === event.currentTarget) closeThank(); });
+    $("#try-another").addEventListener("click", () => { closeThank(); $$(".amount-button")[0].focus(); });
+    $("#share-button").addEventListener("click", () => { if (state.theme === "student_art") { closeThank(); $("#artist-section").scrollIntoView({behavior: state.settings.reduced ? "auto" : "smooth"}); } else copyChallenge(); }); $("#challenge-button").addEventListener("click", copyChallenge);
+    $("#reset-today").addEventListener("click", () => { state.builds[state.theme].support = 0; state.wall = state.wall.filter(entry => entry.theme !== state.theme); $$(".session-detail", $(`#svg-${state.theme}`)).forEach(detail => detail.remove()); lastProgress[state.theme] = -1; render(); microToast(`${CONFIG[state.theme].name} reset to 0%`); });
+    $("#random-build").addEventListener("click", randomTheme); $("#switch-build").addEventListener("click", randomTheme); $("#nav-random").addEventListener("click", () => { randomTheme(); $("#daily-build").scrollIntoView({behavior:"smooth"}); });
+    $$("[data-scroll]").forEach(button => button.addEventListener("click", () => $(`#${button.dataset.scroll}`).scrollIntoView({behavior: state.settings.reduced ? "auto" : "smooth"})));
+    $$(".allocation-toggle").forEach(button => button.addEventListener("click", () => { const card = button.closest(".allocation-card"); card.classList.toggle("open"); button.setAttribute("aria-expanded", String(card.classList.contains("open"))); }));
+    $("#impact-slider").addEventListener("input", updateImpact); $("#try-hearing").addEventListener("click", () => switchTheme("hearing", true));
+    $("#copy-artist-story").addEventListener("click", async () => { const copy = "Meet this week’s MedFuse student artist — artwork and artist details coming soon."; try { await navigator.clipboard.writeText(copy); microToast("Artist story placeholder copied"); } catch { microToast("Copy is unavailable in this browser"); } });
+    $("#copy-art-project").addEventListener("click", copyChallenge);
+    $("#open-controls").addEventListener("click", openControls); $("#controls-close").addEventListener("click", closeControls); $("#controls-backdrop").addEventListener("click", event => { if (event.target === event.currentTarget) closeControls(); });
+    $("#control-theme").addEventListener("change", event => switchTheme(event.target.value));
+    $("#control-goal").addEventListener("input", event => { const goal = clamp(Number(event.target.value) || 50, 5, 5000); state.builds[state.theme].goal = goal; $("#goal-output").textContent = money(goal); render(); });
+    $("#control-progress").addEventListener("input", event => { const progress = Number(event.target.value); state.builds[state.theme].support = Math.round(state.builds[state.theme].goal * progress) / 100; lastProgress[state.theme] = -1; render(); });
+    $("#control-amount").addEventListener("input", event => { $("#amount-output").textContent = money(clamp(Number(event.target.value) || 1, .5, MAX_AMOUNT)); });
+    $("#preview-control-amount").addEventListener("click", () => { const amount = $("#control-amount").value; closeControls(); setTimeout(() => openCheckout(amount), 180); });
+    $("#control-speed").addEventListener("change", event => { state.settings.speed = Number(event.target.value); render(); });
+    $("#control-intensity").addEventListener("input", event => { state.settings.intensity = Number(event.target.value) / 100; $("#intensity-output").textContent = `${event.target.value}%`; });
+    [["toggle-wall","wall"],["toggle-allocation","allocation"],["toggle-hearing","hearing"],["toggle-motion","reduced"]].forEach(([id,key]) => $(`#${id}`).addEventListener("change", event => { state.settings[key] = event.target.checked; render(); }));
+    $("#reset-demo").addEventListener("click", resetDemo); $("#watch-demo").addEventListener("click", runAutoDemo); $("#stop-demo").addEventListener("click", () => stopAutoDemo(true));
+    $("#presentation-mode").addEventListener("click", () => togglePresentation(true)); $("#exit-presentation").addEventListener("click", () => togglePresentation(false));
+    $("#toggle-presentation").addEventListener("change", event => togglePresentation(event.target.checked));
+    $("#mute-toggle").addEventListener("click", event => { state.muted = !state.muted; event.currentTarget.setAttribute("aria-pressed", String(!state.muted)); event.currentTarget.innerHTML = state.muted ? '<span class="label">Sound off</span>' : '<span class="label">Sound on</span>'; event.currentTarget.title = state.muted ? "Sound is muted" : "Sound is on"; microToast(state.muted ? "Sound muted" : "Sound on — nothing will autoplay"); });
+    $("#tap-hear").addEventListener("click", () => playTone("soft"));
+    $("#object-canvas").addEventListener("pointermove", event => { if (state.settings.reduced) return; const rect = event.currentTarget.getBoundingClientRect(); const x = (event.clientX - rect.left) / rect.width - .5; const y = (event.clientY - rect.top) / rect.height - .5; event.currentTarget.style.setProperty("--tilt-y", `${x * 6}deg`); event.currentTarget.style.setProperty("--tilt-x", `${y * -5}deg`); });
+    $("#object-canvas").addEventListener("pointerleave", event => { event.currentTarget.style.setProperty("--tilt-x", "0deg"); event.currentTarget.style.setProperty("--tilt-y", "0deg"); });
+    document.addEventListener("keydown", event => { if (event.key === "Escape") { closeCheckout(); closeThank(); closeControls(); if (state.auto) stopAutoDemo(true); } });
+    window.addEventListener("beforeunload", () => sessionStorage.removeItem("medfuseDemoState"));
+    updateImpact(); render();
+  </script>
+</body>
+</html>
