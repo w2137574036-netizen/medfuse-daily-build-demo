@@ -775,7 +775,10 @@
   <script>
     // JavaScript is intentionally dependency-free. All values and supporter names
     // stay inside this page and are never sent to a server.
-    const INITIAL_THEME = typeof __INITIAL_THEME__ === "undefined" ? "mugwort" : __INITIAL_THEME__;
+    const QUERY_THEME = new URLSearchParams(window.location.search).get("theme");
+    const INITIAL_THEME = typeof __INITIAL_THEME__ === "undefined"
+      ? (QUERY_THEME || "mugwort")
+      : __INITIAL_THEME__;
     const MAX_AMOUNT = 1000;
     const MAX_PARTICLES = 60;
     const THEMES = ["mugwort", "sachet", "dragon", "sound", "hearing", "student_art"];
